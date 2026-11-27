@@ -1,6 +1,8 @@
 import ConfigStore, { configKeys } from '../stores/ConfigStore';
-import { getSnapshot } from 'mobx-state-tree';
+import { getPropertyMembers, getSnapshot, types } from 'mobx-state-tree';
 import { isSeedTimeLimitRule, isSeedTimeLimitRules } from '../types/seedTimeLimit';
+import loadConfig from './loadConfig';
+import { getMessage } from './i18n';
 
 /**
  * Transient/local-only keys that never belong in a backup blob.
@@ -32,6 +34,29 @@ export const CONNECTION_KEYS = [
 // allowed — letting it into local storage would nest stale blobs into every
 // subsequent backup until the sync quota is exceeded.
 const RESTORE_ALLOWED_KEYS = new Set<string>([...configKeys, 'configVersion']);
+const backupProperties = getPropertyMembers(ConfigStore).properties;
+const BackupConfig = types.model('BackupConfig', backupProperties);
+const runtimeKeys = new Set(['searchQuery', 'isPopupMode']);
+
+export async function createBackup(): Promise<string> {
+  const stored = await loadConfig(null);
+  const settings: Record<string, unknown> = {};
+  const invalidKeys: string[] = [];
+  for (const [key, type] of Object.entries(backupProperties)) {
+    if (runtimeKeys.has(key) || stored[key] === undefined) continue;
+    if (!type.is(stored[key]) || (key === 'seedTimeLimits' && !isSeedTimeLimitRules(stored[key]))) {
+      invalidKeys.push(key);
+    } else {
+      settings[key] = stored[key];
+    }
+  }
+  if (invalidKeys.length)
+    throw new Error(`${getMessage('backupInvalidSettings')}: ${invalidKeys.join(', ')}`);
+  const snapshot = getSnapshot(BackupConfig.create(settings));
+  const backup: Record<string, unknown> = { ...snapshot };
+  for (const key of runtimeKeys) delete backup[key];
+  return JSON.stringify(backup, null, 2);
+}
 
 /**
  * Allowlist-filter a parsed restore blob against the known config keys, so a
@@ -45,13 +70,9 @@ let defaultTypes: Map<string, string> | null = null;
 function getDefaultTypes(): Map<string, string> {
   if (!defaultTypes) {
     defaultTypes = new Map();
-    try {
-      const defaults = getSnapshot(ConfigStore.create({})) as Record<string, unknown>;
-      for (const [key, value] of Object.entries(defaults)) {
-        defaultTypes.set(key, Array.isArray(value) ? 'array' : typeof value);
-      }
-    } catch {
-      // No defaults, no type checking — same behaviour as before
+    const defaults = getSnapshot(BackupConfig.create({}));
+    for (const [key, value] of Object.entries(defaults)) {
+      defaultTypes.set(key, Array.isArray(value) ? 'array' : typeof value);
     }
   }
   return defaultTypes;

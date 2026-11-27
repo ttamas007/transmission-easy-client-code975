@@ -311,6 +311,9 @@
     "backupRestore": {
         "message": "Sao lưu & Khôi phục"
     },
+    "backupInvalidSettings": {
+        "message": "Backup not saved due to invalid settings"
+    },
     "backupHint": {
         "message": "Xuất cài đặt để lưu hoặc đồng bộ lên đám mây"
     },

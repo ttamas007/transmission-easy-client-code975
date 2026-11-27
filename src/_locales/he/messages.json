@@ -311,6 +311,9 @@
     "backupRestore": {
         "message": "גיבוי ושחזור"
     },
+    "backupInvalidSettings": {
+        "message": "Backup not saved due to invalid settings"
+    },
     "backupHint": {
         "message": "ייצא את ההגדרות שלך לשמירה או סנכרון לענן"
     },

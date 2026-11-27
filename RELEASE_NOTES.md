@@ -1,5 +1,15 @@
 # Release Notes - Transmission Easy Client
 
+## code975 3.5.1 (development, not released)
+
+- Cloud backup now captures all current persistent extension settings, including
+  defaults, rather than the editable text field. Server settings and temporary
+  background data are excluded.
+- Expanded backup and restore help, including credentials, Chrome Sync, server
+  upgrades and the seed-time rule safety reset.
+- The packaged extension includes only Hungarian and English locales. Historical
+  translation catalogs remain in the source tree.
+
 ## code975 3.5.0 (development, not released)
 
 - Added verified daemon defaults for Transmission 4.0.0–4.0.5 and 4.1.0–4.1.4.
@@ -74,8 +84,8 @@
   reachability, UPnP/NAT-PMP, encryption, DHT, PEX, LPD and uTP.
 - Explained alternative-speed scheduling, server/container time, and all three
   script events, including the Transmission 4.0.6 seeding-completed limitation.
-  All 24 locale catalogs now share 429 keys; legacy languages use English
-  fallback for these additions.
+  Historical locale catalogs were synchronized with English fallback for these
+  additions; the current fork supports Hungarian and English.
 - Validation: 22 focused script-field, server-settings, translation, About and
   footer tests; TypeScript and scoped lint checks; production build; simulated
   browser checks of all three setters, exact read-back, mismatch, RPC error/retry,
@@ -286,7 +296,8 @@ protocol compatibility, credential handling, and dozens of latent bugs.
 - **Daemon version** shown in Server settings; file count and content type shown in torrent details (Transmission 4.0+)
 - **Web UI login fixed** - opening the Web UI tab from the popup no longer shows an empty torrent list on first load; credentials are now injected as a request header instead of being embedded in the URL (which also stopped leaking the password into the browser's address bar and history)
 - **Backup/restore hardened** - restoring a backup validates its content and warns before it silently repoints the extension at a different server
-- **All 24 languages fully translated** - every locale was previously missing 35-40% of its strings and falling back to English; all locales now match, letter for letter
+- Historical locale catalogs were synchronized; the current fork supports
+  Hungarian and English.
 - **Crash fix** - Server settings could crash on load ("Rendered fewer hooks than expected") right after opening a fresh profile; fixed and covered by a regression test
 - **Correctness fixes**: port test for IPv6, ETA display for stalled/unknown torrents, upload ratio rounding, several background actions that could hang instead of reporting an error after a browser restart
 - **Security**: safer parsing of daemon responses, tightened Web UI authentication scope, pinned release-pipeline dependencies

@@ -6,6 +6,7 @@ import { storageGet, storageSet } from '../../tools/chromeStorage';
 import { migrateConfig } from '../../tools/loadConfig';
 import {
   BACKUP_EXCLUDE_KEYS,
+  createBackup,
   getConnectionChanges,
   sanitizeRestoreConfig,
 } from '../../tools/backupSanitize';
@@ -42,6 +43,7 @@ const BackupRestoreOptions = () => {
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const [restoreState, setRestoreState] = useState<RestoreState>('idle');
   const [saveError, setSaveError] = useState('');
+  const [loadError, setLoadError] = useState('');
   const [restoreError, setRestoreError] = useState('');
   const [hasCloudData, setHasCloudData] = useState(false);
   const [storage, setStorage] = useState<string | null>(null);
@@ -59,23 +61,17 @@ const BackupRestoreOptions = () => {
   const handleLoadConfig = useCallback(async (e?: MouseEvent<HTMLButtonElement>) => {
     e?.preventDefault();
     setLoadState('pending');
+    setLoadError('');
     try {
-      const raw: StorageData = await storageGet(null);
+      const backup = await createBackup();
       if (!refPage.current) return;
-      // Filter out transient local-only keys from the backup (background
-      // bookkeeping is '_'-prefixed and can be large: the completion-notify
-      // record holds every torrent hash on the server)
-      for (const key of Object.keys(raw)) {
-        if (BACKUP_EXCLUDE_KEYS.includes(key) || key.startsWith('_')) {
-          delete raw[key];
-        }
-      }
       setLoadState('done');
-      setStorage(JSON.stringify(raw, null, 2));
-    } catch {
+      setStorage(backup);
+    } catch (err) {
+      logger.error('handleLoadConfig error', err);
       if (!refPage.current) return;
       setLoadState('error');
-      setStorage('');
+      setLoadError(errorMessage(err));
     }
   }, []);
 
@@ -89,7 +85,8 @@ const BackupRestoreOptions = () => {
     setSaveState('pending');
     setSaveError('');
     try {
-      await saveCloudBackup(refData.current?.value ?? '');
+      const backup = await createBackup();
+      await saveCloudBackup(backup);
       if (!refPage.current) return;
       setSaveState('done');
       setHasCloudData(true);
@@ -273,7 +270,10 @@ const BackupRestoreOptions = () => {
         ) : loadState === 'pending' ? (
           <div className="loading-inline"></div>
         ) : loadState === 'error' ? (
-          <p className="red">{getMessage('OV_FL_ERROR')}</p>
+          <p className="red">
+            {getMessage('OV_FL_ERROR')}
+            {loadError ? `: ${loadError}` : ''}
+          </p>
         ) : (
           <p className="section-hint">{getMessage('clickLoadConfig')}</p>
         )}

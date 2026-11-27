@@ -311,6 +311,9 @@
     "backupRestore": {
         "message": "Sikkerhedskopiering"
     },
+    "backupInvalidSettings": {
+        "message": "Backup not saved due to invalid settings"
+    },
     "backupHint": {
         "message": "Eksporter dine indstillinger for at gemme eller synkronisere til skyen"
     },

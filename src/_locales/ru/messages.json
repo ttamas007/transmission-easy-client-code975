@@ -338,6 +338,9 @@
     "backupRestore": {
         "message": "Резервное копирование"
     },
+    "backupInvalidSettings": {
+        "message": "Backup not saved due to invalid settings"
+    },
     "backupHint": {
         "message": "Экспортируйте текущие настройки для сохранения или синхронизации в облаке"
     },

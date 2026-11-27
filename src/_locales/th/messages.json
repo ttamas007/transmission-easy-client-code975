@@ -311,6 +311,9 @@
     "backupRestore": {
         "message": "สำรองและกู้คืน"
     },
+    "backupInvalidSettings": {
+        "message": "Backup not saved due to invalid settings"
+    },
     "backupHint": {
         "message": "ส่งออกการตั้งค่าของคุณเพื่อบันทึกหรือซิงค์กับคลาวด์"
     },

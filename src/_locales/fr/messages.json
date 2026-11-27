@@ -337,6 +337,9 @@
     "backupRestore": {
         "message": "Sauvegarde & Restauration"
     },
+    "backupInvalidSettings": {
+        "message": "Backup not saved due to invalid settings"
+    },
     "backupHint": {
         "message": "Exportez vos paramètres actuels pour les sauvegarder ou les synchroniser dans le cloud"
     },

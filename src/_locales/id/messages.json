@@ -311,6 +311,9 @@
     "backupRestore": {
         "message": "Cadangan & Pemulihan"
     },
+    "backupInvalidSettings": {
+        "message": "Backup not saved due to invalid settings"
+    },
     "backupHint": {
         "message": "Ekspor pengaturan Anda untuk disimpan atau disinkronkan ke cloud"
     },

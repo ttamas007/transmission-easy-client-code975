@@ -337,11 +337,14 @@
     "backupRestore": {
         "message": "Backup & Restore"
     },
+    "backupInvalidSettings": {
+        "message": "Backup not saved due to invalid settings"
+    },
     "backupHint": {
-        "message": "Export your current settings to save or sync to cloud"
+        "message": "Backups contain all persistent extension settings, including defaults. Transmission server settings, torrents and temporary background data are not included.\n\nLoad current config refreshes the editable text. Save in cloud always saves current settings, not edited text.\n\nChrome Sync may synchronize the backup to other devices when enabled. The extension adds no encryption; the backup can contain passwords."
     },
     "restoreHint": {
-        "message": "Import settings from a previous backup or from cloud"
+        "message": "Load from cloud only fills the text field; press Restore separately to apply it. Older backups remain supported.\n\nSeed-time rules are restored disabled, and inclusion of existing torrents is turned off for safety. Review and re-enable them if needed.\n\nServer settings and version are not restored; available features depend on the current server version."
     },
     "loadCurrentConfig": {
         "message": "Load current config"

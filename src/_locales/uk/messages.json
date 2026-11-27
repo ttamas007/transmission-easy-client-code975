@@ -311,6 +311,9 @@
     "backupRestore": {
         "message": "Резервне копіювання"
     },
+    "backupInvalidSettings": {
+        "message": "Backup not saved due to invalid settings"
+    },
     "backupHint": {
         "message": "Експортуйте налаштування для збереження або синхронізації з хмарою"
     },

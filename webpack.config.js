@@ -224,7 +224,8 @@ const config = {
         },
         {from: './src/assets/icons', to: './assets/icons'},
         {from: './src/assets/img/notification_*.png', to: './assets/img/[name][ext]'},
-        {from: './src/_locales', to: './_locales'},
+        {from: './src/_locales/en', to: './_locales/en'},
+        {from: './src/_locales/hu', to: './_locales/hu'},
       ]
     }),
     new MiniCssExtractPlugin({

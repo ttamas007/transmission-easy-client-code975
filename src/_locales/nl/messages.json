@@ -311,6 +311,9 @@
     "backupRestore": {
         "message": "Back-up & Herstel"
     },
+    "backupInvalidSettings": {
+        "message": "Backup not saved due to invalid settings"
+    },
     "backupHint": {
         "message": "Exporteer uw instellingen om te bewaren of te synchroniseren met de cloud"
     },

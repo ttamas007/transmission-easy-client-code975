@@ -337,6 +337,9 @@
     "backupRestore": {
         "message": "备份与恢复"
     },
+    "backupInvalidSettings": {
+        "message": "Backup not saved due to invalid settings"
+    },
     "backupHint": {
         "message": "导出当前设置以保存或同步到云端"
     },

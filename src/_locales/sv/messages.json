@@ -311,6 +311,9 @@
     "backupRestore": {
         "message": "Säkerhetskopiering"
     },
+    "backupInvalidSettings": {
+        "message": "Backup not saved due to invalid settings"
+    },
     "backupHint": {
         "message": "Exportera dina inställningar för att spara eller synkronisera till molnet"
     },

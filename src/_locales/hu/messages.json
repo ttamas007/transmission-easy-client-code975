@@ -311,11 +311,14 @@
     "backupRestore": {
         "message": "Mentés és visszaállítás"
     },
+    "backupInvalidSettings": {
+        "message": "A mentés nem készült el érvénytelen beállítások miatt"
+    },
     "backupHint": {
-        "message": "Beállítások exportálása mentéshez vagy felhőbe szinkronizáláshoz"
+        "message": "A mentés a bővítmény összes tartós beállítását tartalmazza, az alapértékeket is. A Transmission szerver beállításait, torrentjeit és az átmeneti háttéradatokat nem menti.\n\nA Jelenlegi konfiguráció betöltése frissíti a szerkeszthető mezőt. A Felhőbe mentés mindig az aktuális beállításokat menti, nem a mező szerkesztett tartalmát.\n\nMás gépre a Chrome Sync szinkronizálhatja a mentést, ha engedélyezve van. A bővítmény nem titkosítja külön a mentést, amely jelszót is tartalmazhat."
     },
     "restoreHint": {
-        "message": "Beállítások importálása korábbi mentésből vagy felhőből"
+        "message": "A Felhőből betöltés csak a szövegmezőt tölti ki; az alkalmazáshoz külön nyomd meg a Visszaállítás gombot. A régebbi mentések is használhatók.\n\nA seedidő-szabályok biztonságból kikapcsolva állnak vissza, és a meglévő torrentek bevonása is kikapcsol. Szükség esetén ellenőrizd és kapcsold be őket újra.\n\nA szerver beállításai és verziója nem állnak vissza; az elérhető funkciók az aktuális szerververzióhoz igazodnak."
     },
     "loadCurrentConfig": {
         "message": "Jelenlegi konfiguráció betöltése"

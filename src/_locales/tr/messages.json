@@ -311,6 +311,9 @@
     "backupRestore": {
         "message": "Yedekleme ve Geri Yükleme"
     },
+    "backupInvalidSettings": {
+        "message": "Backup not saved due to invalid settings"
+    },
     "backupHint": {
         "message": "Ayarlarınızı kaydetmek veya buluta senkronize etmek için dışa aktarın"
     },

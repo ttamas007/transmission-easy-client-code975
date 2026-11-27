@@ -311,6 +311,9 @@
     "backupRestore": {
         "message": "備份與還原"
     },
+    "backupInvalidSettings": {
+        "message": "Backup not saved due to invalid settings"
+    },
     "backupHint": {
         "message": "匯出您的設定以儲存或同步至雲端"
     },

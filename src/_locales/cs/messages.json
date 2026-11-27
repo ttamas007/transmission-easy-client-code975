@@ -311,6 +311,9 @@
     "backupRestore": {
         "message": "Zálohování"
     },
+    "backupInvalidSettings": {
+        "message": "Backup not saved due to invalid settings"
+    },
     "backupHint": {
         "message": "Exportujte nastavení pro uložení nebo synchronizaci do cloudu"
     },

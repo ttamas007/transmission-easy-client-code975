@@ -10,7 +10,7 @@ A browser extension that adds a Transmission WebUI directly in your web browser.
 This version is a fork of **mthcore's Transmission Easy Client v3.4.0**,
 maintained by [ttamas007](https://github.com/ttamas007).
 It targets unpacked installation in modern Chrome. The current extension version
-is **3.5.0** (development), named **Transmission Easy Client code975** to distinguish this fork.
+is **3.5.1** (development), named **Transmission Easy Client code975** to distinguish this fork.
 
 - Hungarian/English UI selector in **Options > Main > Language**, Hungarian by default.
 - Localized common torrent errors, preserving paths, error codes and unknown server messages.
@@ -49,8 +49,12 @@ The tracker seed-time feature uses Transmission's `secondsSeeding`, not elapsed
 time since adding a torrent. Browser uptime is required; checks are not exact-time
 guarantees. Mixed-host tracker lists are conservatively excluded.
 
-Cloud backup uses `chrome.storage.sync` and can include server addresses and
-passwords without additional extension-side encryption. Do not publish backups.
+Cloud backup saves current persistent extension settings including defaults, not
+Transmission settings or torrents. It uses `chrome.storage.sync` and can include
+server addresses and passwords without additional extension-side encryption.
+Do not publish backups. Loading a cloud backup fills the text field; restore it
+separately. Seed-time rules are restored disabled with existing-torrent inclusion
+off. After a server upgrade, features follow the server's reported RPC version.
 
 See the [Privacy Policy](privacy.md) for data handling, permissions, optional
 Chrome synchronization, security limitations and deletion controls.
@@ -101,9 +105,9 @@ you want to retain its stored settings. This installation has no automatic updat
 
 ## Supported Languages
 
-This fork's application UI supports **Hungarian and English**. All 24 inherited
-Chrome locale catalogs are retained with matching keys and compatible
-placeholders; new entries in legacy languages use English fallback text.
+This fork's application UI and packaged Chrome locale catalogs support
+**Hungarian and English**. Historical translation catalogs remain in the
+source tree but are not included in the extension package.
 
 ## Installation
 
@@ -247,7 +251,8 @@ or changed automatically.
 - **Sequential download** toggle, daemon version display, file count/content type in torrent details
 - **Web UI login fixed** and hardened - credentials injected as a header instead of leaking into the URL
 - **Backup/restore hardened**, with validation before repointing the extension at a different server
-- **All 24 languages fully translated**
+- Historical locale catalogs were synchronized; the current fork supports
+  Hungarian and English.
 - Crash fix on the Server settings page, plus numerous correctness and security fixes
 - 351 tests (up from 157)
 

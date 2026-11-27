@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
 import { render, screen, waitFor, fireEvent, act, cleanup } from '@testing-library/react';
 import BackupRestoreOptions from '../BackupRestoreOptions';
+import { loadCloudBackup } from '../../../tools/cloudBackup';
+import { configKeys } from '../../../stores/ConfigStore';
 
 const QUOTA_BYTES_PER_ITEM = 8192;
 
@@ -129,6 +131,87 @@ describe('BackupRestoreOptions', () => {
     expect(document.querySelector('.red')).toBeNull();
   });
 
+  it('saves current settings and defaults, not edited text or server and runtime data', async () => {
+    areas.local = {
+      configVersion: 2,
+      hostname: 'before.example',
+      folders: [],
+      filesColumns: [],
+      seedTimeLimits: [
+        {
+          enabled: true,
+          tracker: 'tracker.example',
+          hours: 48,
+          includeExisting: true,
+          revision: 'r',
+        },
+      ],
+      _notifiedState: { torrent: true },
+      rpcVersion: 16,
+      version: '3.0.0',
+      searchQuery: 'temporary',
+      isPopupMode: true,
+    };
+    await renderLoaded();
+    const textarea = document.querySelector('textarea') as HTMLTextAreaElement;
+    textarea.value = '{"hostname":"edited.example"}';
+    areas.local.hostname = 'current.example';
+    await click(screen.getByText('optSaveInCloud'));
+
+    const savedText = await loadCloudBackup();
+    if (savedText === null) throw new Error('Cloud backup missing');
+    const saved = JSON.parse(savedText);
+    expect(saved.hostname).toBe('current.example');
+    expect(saved.folders).toEqual([]);
+    expect(saved.filesColumns).toEqual([]);
+    expect(saved.seedTimeLimits[0]).toMatchObject({ enabled: true, includeExisting: true });
+    expect(Object.keys(saved).sort()).toEqual(
+      configKeys.filter((key) => key !== 'searchQuery' && key !== 'isPopupMode').sort()
+    );
+    expect(saved.theme).toBe('system');
+    expect(saved._notifiedState).toBeUndefined();
+    expect(saved.version).toBeUndefined();
+    expect(saved.rpcVersion).toBeUndefined();
+    expect(textarea.value).toBe('{"hostname":"edited.example"}');
+
+    areas.local.theme = 'dark';
+    areas.local.hostname = 'destination.example';
+    areas.local.version = '4.1.0';
+    await click(screen.getByText('optGetFromCloud'));
+    await click(screen.getByText('toRestore'));
+    expect(areas.local.theme).toBe('system');
+    expect(areas.local.hostname).toBe('current.example');
+    expect(areas.local.version).toBe('4.1.0');
+    expect(areas.local.seedTimeLimits).toEqual([
+      {
+        enabled: false,
+        tracker: 'tracker.example',
+        hours: 48,
+        includeExisting: false,
+        revision: '',
+      },
+    ]);
+  });
+
+  it('reports invalid stored settings instead of replacing the cloud backup', async () => {
+    areas.local = { configVersion: 2 };
+    areas.sync.backup = '{"hostname":"previous.example"}';
+    await renderLoaded();
+    areas.local.port = 'invalid';
+    await click(screen.getByText('optSaveInCloud'));
+    expect(screen.getByText(/backupInvalidSettings: port/)).toBeTruthy();
+    expect(await loadCloudBackup()).toBe('{"hostname":"previous.example"}');
+  });
+
+  it('opens the backup help and dismisses it with Escape', async () => {
+    areas.local = { configVersion: 2 };
+    await renderLoaded();
+    const help = screen.getAllByRole('button', { name: 'settingsHelpFor' })[0];
+    fireEvent.focus(help);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('backupHint');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
   it('shows the error when saving to cloud fails', async () => {
     areas.local = { configVersion: 2 };
     vi.mocked(chrome.storage.sync.set).mockImplementation(((

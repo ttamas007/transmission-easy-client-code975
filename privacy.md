@@ -3,7 +3,7 @@
 Effective date: November 27, 2026.
 
 This policy describes the data handling of Transmission Easy Client code975,
-including version 3.5.0. The extension is maintained by
+including version 3.5.1. The extension is maintained by
 [ttamas007](https://github.com/ttamas007) and lets you manage a Transmission
 server that you configure. It does not provide a hosted Transmission service.
 
@@ -81,6 +81,9 @@ or memory.
 
 Cloud backup is optional and is started by the **Save in cloud** action.
 Opening the backup page does not itself upload a new configuration backup.
+The action saves current persistent extension settings, including defaults; it
+does not upload the editable text field or Transmission server settings, torrents,
+or temporary background bookkeeping.
 The feature uses `chrome.storage.sync`, not a server operated by the maintainer.
 When Chrome Sync is enabled, Google may synchronize the backup through your
 Google account to other applicable browser installations. Without active

@@ -311,6 +311,9 @@
     "backupRestore": {
         "message": "Sichern & Wiederherstellen"
     },
+    "backupInvalidSettings": {
+        "message": "Backup not saved due to invalid settings"
+    },
     "backupHint": {
         "message": "Aktuelle Einstellungen exportieren oder in Cloud speichern"
     },
