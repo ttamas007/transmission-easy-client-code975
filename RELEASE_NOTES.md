@@ -1,5 +1,46 @@
 # Release Notes - Transmission Easy Client
 
+## code975 3.5.0 (development, not released)
+
+- Added verified daemon defaults for Transmission 4.0.0–4.0.5 and 4.1.0–4.1.4.
+- Server settings compare the reported version with the latest upstream stable
+  release on GitHub, with retry and explicit unknown/error states. GitHub sees
+  the requester's IP address, but no server settings or credentials are sent.
+  Distribution or container packages may backport fixes.
+
+## code975 3.4.9 (development, not released)
+
+- Added default-value help for settings. Extension defaults are distinguished
+  from verified upstream Transmission 2.94, 3.00 and 4.0.6 defaults; other
+  versions are marked unknown. Daemon packaging and configuration can override
+  upstream defaults.
+
+## code975 3.4.8 (development, not released)
+
+- Empty script-path fields show an example path without saving or running it.
+- Moved the script-path explanation to a help button; validation and save
+  results remain visible.
+
+## code975 3.4.7 (development, not released)
+
+- Fixed the per-torrent transfer limits layout and made settings more compact.
+- Moved supplemental settings explanations into accessible help buttons; important
+  warnings, input guidance and unsupported-feature notices remain visible.
+
+## code975 3.4.6 (development, not released)
+
+- Replaced the extension and toolbar icons with the new code975 artwork.
+
+## code975 3.4.5 (development, not released)
+
+- Added an RPC compatibility overview and explanations for unavailable features.
+- Added per-torrent transfer and peer limits, and clarified browser-side seed-time checks.
+- URL and magnet additions can select the start mode and bandwidth priority, and
+  can include labels with Transmission 4.0 or newer. Unchanged choices use the
+  server defaults. The separate file-add dialog is not yet extended.
+- These changes are not yet published. Validation against a live Transmission
+  server is still required.
+
 ## code975 3.4.4 (November 15, 2026)
 
 - Initialize the authentication and SSL switches from saved settings after

@@ -2,7 +2,7 @@ import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ScriptPathField from '../ScriptPathField';
-import { setLanguage } from '../../../tools/i18n';
+import { getMessage, setLanguage } from '../../../tools/i18n';
 
 vi.unmock('../../../tools/i18n');
 afterEach(() => {
@@ -11,6 +11,37 @@ afterEach(() => {
 });
 
 describe('script path frontend checks', () => {
+  const applyButton = () => screen.getByRole('button', { name: getMessage('DLG_BTN_APPLY') });
+
+  it('shows an example only as a placeholder and exposes the explanation in help', () => {
+    const save = vi.fn();
+    render(<ScriptPathField label="Script" savedPath="" onSave={save} />);
+    const input = screen.getByRole('textbox');
+    expect(input).toHaveValue('');
+    expect(input).toHaveAttribute('placeholder', 'pl. /config/scripts/exe-permissions.sh');
+    expect(applyButton()).toBeDisabled();
+    expect(input).toHaveAccessibleDescription(/Linux\/Docker szkriptfájl teljes útvonala/);
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Súgó: Script' }));
+    expect(screen.getByRole('tooltip')).toHaveTextContent('idézőjelek');
+    expect(save).not.toHaveBeenCalled();
+    fireEvent.change(input, { target: { value: '/config/actual.sh' } });
+    expect(input).toHaveValue('/config/actual.sh');
+  });
+
+  it('keeps an existing path and shows the example in English when cleared', () => {
+    setLanguage('en');
+    const save = vi.fn();
+    render(<ScriptPathField label="Script" savedPath="/config/actual.sh" onSave={save} />);
+    const input = screen.getByRole('textbox');
+    expect(input).toHaveValue('/config/actual.sh');
+    fireEvent.change(input, { target: { value: '' } });
+    expect(input).toHaveValue('');
+    expect(input).toHaveAttribute('placeholder', 'e.g. /config/scripts/exe-permissions.sh');
+    expect(applyButton()).toBeDisabled();
+    expect(save).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['', 'Bekapcsolt szkripthez'],
     ['scripts/hook.sh', 'Teljes Linux/Docker'],
@@ -23,8 +54,8 @@ describe('script path frontend checks', () => {
     const save = vi.fn();
     render(<ScriptPathField label="Script" savedPath={path} onSave={save} />);
     expect(screen.getByRole('alert')).toHaveTextContent(message);
-    expect(screen.getByRole('button')).toBeDisabled();
-    fireEvent.click(screen.getByRole('button'));
+    expect(applyButton()).toBeDisabled();
+    fireEvent.click(applyButton());
     expect(save).not.toHaveBeenCalled();
   });
 
@@ -35,7 +66,7 @@ describe('script path frontend checks', () => {
       clipboardData: { getData: () => '/config/hook.sh\nanother-command' },
     });
     expect(screen.getByRole('alert')).toHaveTextContent('vezérlőkaraktert');
-    expect(screen.getByRole('button')).toBeDisabled();
+    expect(applyButton()).toBeDisabled();
     expect(save).not.toHaveBeenCalled();
   });
 
@@ -44,7 +75,7 @@ describe('script path frontend checks', () => {
     const save = vi.fn().mockResolvedValue(path);
     const view = render(<ScriptPathField label="Script" savedPath="" onSave={save} />);
     fireEvent.change(screen.getByRole('textbox'), { target: { value: path } });
-    fireEvent.click(screen.getByRole('button'));
+    fireEvent.click(applyButton());
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Útvonal mentve'));
     view.rerender(<ScriptPathField label="Script" savedPath={path} onSave={save} />);
     expect(screen.getByRole('status')).toHaveTextContent('visszaolvasott beállítás egyezik');
@@ -60,7 +91,7 @@ describe('script path frontend checks', () => {
       <ScriptPathField label="Script" savedPath="/config/old.sh" onSave={save} />
     );
     fireEvent.change(screen.getByRole('textbox'), { target: { value: '/config/new.sh' } });
-    fireEvent.click(screen.getByRole('button'));
+    fireEvent.click(applyButton());
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('nem egyezik'));
     view.rerender(<ScriptPathField label="Script" savedPath="/config/other.sh" onSave={save} />);
     expect(screen.getByRole('textbox')).toHaveValue('/config/new.sh');
@@ -82,16 +113,17 @@ describe('script path frontend checks', () => {
       )
       .mockResolvedValue('/config/hook.sh');
     render(<ScriptPathField label="Script" savedPath="/config/hook.sh" onSave={save} />);
-    fireEvent.click(screen.getByRole('button'));
-    expect(screen.getByRole('button')).toBeDisabled();
+    fireEvent.click(applyButton());
+    const savingButton = screen.getByRole('button', { name: getMessage('scriptPathSaving') });
+    expect(savingButton).toBeDisabled();
     expect(screen.getByRole('textbox')).toBeDisabled();
-    fireEvent.click(screen.getByRole('button'));
+    fireEvent.click(savingButton);
     expect(save).toHaveBeenCalledTimes(1);
     await act(async () => reject(new Error('HTTP 401')));
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Could not save or read back the path: HTTP 401'
     );
-    fireEvent.click(screen.getByRole('button'));
+    fireEvent.click(applyButton());
     await waitFor(() =>
       expect(screen.getByRole('status')).toHaveTextContent('read-back setting matches')
     );
@@ -111,7 +143,7 @@ describe('script path frontend checks', () => {
           })
       );
       const view = render(<ScriptPathField label="Script" savedPath={submitted} onSave={save} />);
-      fireEvent.click(screen.getByRole('button'));
+      fireEvent.click(applyButton());
       const echo = () =>
         view.rerender(<ScriptPathField label="Script" savedPath={actual} onSave={save} />);
       if (echoFirst) echo();

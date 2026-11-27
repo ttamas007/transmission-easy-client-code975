@@ -1,6 +1,12 @@
 import { getMessage } from '../tools/i18n';
 import type TransmissionTransport from './TransmissionTransport';
-import { readKey, assertRpcVersion, RPC_VERSION_4, RPC_VERSION_4_1 } from '../tools/rpcCompat';
+import {
+  readKey,
+  assertRpcVersion,
+  effectiveRpcVersion,
+  RPC_VERSION_4,
+  RPC_VERSION_4_1,
+} from '../tools/rpcCompat';
 import { BLOCKLIST_UPDATE_TIMEOUT } from '../constants';
 import type { SessionStatistics, BandwidthGroup } from '../types/transmission';
 import trackerHosts from '../tools/trackerHosts';
@@ -122,10 +128,29 @@ class SettingsService {
   updateSettings(withStats = true): Promise<void> {
     return this.transport.sendAction({ method: 'session-get' }).then((response) => {
       const settings = response.arguments as Record<string, unknown>;
-      this.transport.rpcVersion = readKey<number>(settings, 'rpc-version', 0);
+      this.transport.rpcVersion = effectiveRpcVersion(
+        readKey<number>(settings, 'rpc-version', 0),
+        readKey<string | undefined>(settings, 'rpc-version-semver', undefined)
+      );
       const normalized = this.normalizeSettings(settings);
-      if (!withStats) {
+      const sessionRpcVersion = this.transport.rpcVersion;
+      const applyCurrentSettings = () => {
+        if (sessionRpcVersion > 0 && this.transport.rpcVersion !== sessionRpcVersion) {
+          if (this.transport.rpcVersion === 0) {
+            this.applySettings({
+              ...normalized,
+              ...this._lastSessionStats,
+              rpcVersion: 0,
+              rpcVersionSemver: undefined,
+              version: undefined,
+            });
+          }
+          return;
+        }
         this.applySettings({ ...normalized, ...this._lastSessionStats });
+      };
+      if (!withStats) {
+        applyCurrentSettings();
         return;
       }
       // The daemon owns the session counters; summing per-torrent lifetime
@@ -138,13 +163,13 @@ class SettingsService {
             sessionUploaded: stats.currentStats.uploadedBytes,
             sessionStartedAt: stats.sessionStartedAt,
           };
-          this.applySettings({ ...normalized, ...this._lastSessionStats });
+          applyCurrentSettings();
         },
         () => {
           // Reuse the last known counters: dropping them would flip the footer
           // back to the per-torrent lifetime sum, so the displayed totals would
           // jump between two completely different quantities
-          this.applySettings({ ...normalized, ...this._lastSessionStats });
+          applyCurrentSettings();
         }
       );
     });

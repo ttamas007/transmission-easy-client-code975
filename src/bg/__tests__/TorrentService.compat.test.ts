@@ -165,4 +165,116 @@ describe('TorrentService rpc-version compat', () => {
     expect(details.fileCount).toBe(12);
     expect(details.primaryMimeType).toBe('video/mp4');
   });
+
+  it('only exposes editable transfer limits when every server value is valid', async () => {
+    const { service, sendAction } = createService(16);
+    const raw = {
+      id: 1,
+      downloadLimit: 20,
+      downloadLimited: false,
+      uploadLimit: 40,
+      uploadLimited: true,
+      honorsSessionLimits: true,
+      'peer-limit': 60,
+    };
+    sendAction.mockResolvedValue({ result: 'success', arguments: { torrents: [raw] } });
+    const details = await service.getTorrentDetails(1);
+    expect(details.transferLimits).toEqual({
+      downloadLimit: 20,
+      downloadLimited: false,
+      uploadLimit: 40,
+      uploadLimited: true,
+      honorsSessionLimits: true,
+      peerLimit: 60,
+    });
+    expect(sendAction.mock.calls[0][0].arguments.fields).toContain('peer-limit');
+    for (const invalid of [
+      { 'peer-limit': undefined },
+      { downloadLimited: 0 },
+      { uploadLimit: -1 },
+      { 'peer-limit': 65536 },
+    ]) {
+      sendAction.mockResolvedValue({
+        result: 'success',
+        arguments: { torrents: [{ ...raw, ...invalid }] },
+      });
+      expect((await service.getTorrentDetails(1)).transferLimits).toBeUndefined();
+    }
+  });
+
+  it('sets only the requested torrent and verifies all limits by reading them back', async () => {
+    const { service, sendAction } = createService(17);
+    const limits = {
+      downloadLimit: 20,
+      downloadLimited: false,
+      uploadLimit: 40,
+      uploadLimited: true,
+      honorsSessionLimits: false,
+      peerLimit: 60,
+    };
+    sendAction
+      .mockResolvedValueOnce({ result: 'success', arguments: {} })
+      .mockResolvedValueOnce({ result: 'success', arguments: { torrents: [] } })
+      .mockResolvedValueOnce({
+        result: 'success',
+        arguments: { torrents: [{ id: 1, ...limits, 'peer-limit': limits.peerLimit }] },
+      });
+    await expect(service.setTransferLimits(1, limits)).resolves.toEqual(limits);
+    expect(sendAction.mock.calls[0][0]).toEqual({
+      method: 'torrent-set',
+      arguments: {
+        ids: [1],
+        downloadLimit: 20,
+        downloadLimited: false,
+        uploadLimit: 40,
+        uploadLimited: true,
+        honorsSessionLimits: false,
+        'peer-limit': 60,
+      },
+    });
+    expect(sendAction.mock.calls[2][0].arguments.ids).toEqual([1]);
+  });
+
+  it('rejects invalid IDs and limit values before sending any RPC', async () => {
+    const { service, sendAction } = createService(16);
+    const limits = {
+      downloadLimit: 20,
+      downloadLimited: false,
+      uploadLimit: 40,
+      uploadLimited: true,
+      honorsSessionLimits: true,
+      peerLimit: 60,
+    };
+    await expect(service.setTransferLimits(NaN, limits)).rejects.toThrow();
+    await expect(service.setTransferLimits(-1, limits)).rejects.toThrow();
+    for (const peerLimit of [-1, 1.5, 65536, Infinity]) {
+      await expect(service.setTransferLimits(1, { ...limits, peerLimit })).rejects.toThrow();
+    }
+    await expect(
+      service.setTransferLimits(1, { ...limits, downloadLimit: 2147484 })
+    ).rejects.toThrow();
+    expect(sendAction).not.toHaveBeenCalled();
+  });
+
+  it('reports an error if read-back differs or fails after the write', async () => {
+    const limits = {
+      downloadLimit: 20,
+      downloadLimited: false,
+      uploadLimit: 40,
+      uploadLimited: true,
+      honorsSessionLimits: true,
+      peerLimit: 60,
+    };
+    for (const readback of [
+      { result: 'success', arguments: { torrents: [{ id: 1, ...limits, 'peer-limit': 61 }] } },
+      { result: 'success', arguments: { torrents: [] } },
+    ]) {
+      const { service, sendAction } = createService(17);
+      sendAction
+        .mockResolvedValueOnce({ result: 'success', arguments: {} })
+        .mockResolvedValueOnce({ result: 'success', arguments: { torrents: [] } })
+        .mockResolvedValueOnce(readback);
+      await expect(service.setTransferLimits(1, limits)).rejects.toThrow();
+    }
+  });
 });

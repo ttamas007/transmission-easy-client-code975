@@ -3,6 +3,7 @@ import fetchWithTimeout from '../tools/fetchWithTimeout';
 import { toBasicAuthValue } from '../tools/basicAuth';
 import { storageGet, storageSet, storageRemove } from '../tools/chromeStorage';
 import { FETCH_TIMEOUT } from '../constants';
+import { getMessage } from '../tools/i18n';
 
 export interface TransmissionResponse {
   result: string;
@@ -26,7 +27,8 @@ interface TransportOptions {
   url: string;
   getConfig: () => TransportConfig;
   onConnected: () => void;
-  onTokenRefresh?: () => void;
+  onTokenRefresh?: (method: string) => Promise<void> | void;
+  onConnectionFailure?: () => void;
 }
 
 const MAX_RETRIES = 3;
@@ -72,7 +74,8 @@ class TransmissionTransport {
   rpcVersion = 0;
   private getConfig: () => TransportConfig;
   private onConnected: () => void;
-  private onTokenRefresh?: () => void;
+  private onTokenRefresh?: (method: string) => Promise<void> | void;
+  private onConnectionFailure?: () => void;
   /** Requests gate on the cached-token restore — see the constructor */
   private tokenRestored: Promise<void>;
 
@@ -82,6 +85,7 @@ class TransmissionTransport {
     this.getConfig = options.getConfig;
     this.onConnected = options.onConnected;
     this.onTokenRefresh = options.onTokenRefresh;
+    this.onConnectionFailure = options.onConnectionFailure;
 
     // Restore the cached session id so an MV3 wake-up doesn't cost a 409
     // round-trip on its first request. sendAction GATES on this: without the
@@ -133,7 +137,7 @@ class TransmissionTransport {
     // endpoint accepts them on every daemon from 2.x through 4.2+.
     return this.tokenRestored
       .then(() =>
-        this.retryIfTokenInvalid(() => {
+        this.retryIfTokenInvalid(String(body.method), () => {
           return this.fetchWithRetry(body, customParser, 0, timeoutMs, deadline);
         })
       )
@@ -142,6 +146,17 @@ class TransmissionTransport {
           throw new ErrorWithCode(response.result, 'TRANSMISSION_ERROR');
         }
         return response;
+      })
+      .catch((err: ErrorWithToken) => {
+        if (
+          body.method === 'session-get' ||
+          isRetryableFetchError(err) ||
+          err.code === 'RESPONSE_IS_NOT_OK' ||
+          err.code === 'INVALID_TOKEN'
+        ) {
+          this.onConnectionFailure?.();
+        }
+        throw err;
       });
   }
 
@@ -217,12 +232,20 @@ class TransmissionTransport {
     });
   }
 
-  private retryIfTokenInvalid<T>(callback: () => Promise<T>): Promise<T> {
-    return Promise.resolve(callback()).catch((err: ErrorWithToken) => {
+  private retryIfTokenInvalid<T>(method: string, callback: () => Promise<T>): Promise<T> {
+    const previousVersion = this.rpcVersion;
+    return Promise.resolve(callback()).catch(async (err: ErrorWithToken) => {
       if (err.code === 'INVALID_TOKEN') {
         this.token = err.token || null;
         this.persistToken();
-        this.onTokenRefresh?.();
+        await this.onTokenRefresh?.(method);
+        if (
+          method !== 'session-get' &&
+          previousVersion > 0 &&
+          this.rpcVersion !== previousVersion
+        ) {
+          throw new ErrorWithCode(getMessage('rpcVersionChangedRetry'), 'RPC_VERSION_CHANGED');
+        }
         return callback();
       }
       throw err;

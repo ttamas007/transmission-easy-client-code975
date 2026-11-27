@@ -17,6 +17,25 @@ export const RPC_VERSION_4 = 17;
 /** Transmission 4.1.0: sequential download, port-test ip-protocol, ... */
 export const RPC_VERSION_4_1 = 18;
 
+/**
+ * Translate known semantic RPC versions to the feature thresholds used below.
+ * The integer remains the fallback for older daemons.
+ */
+export function effectiveRpcVersion(rpcVersion: number, rpcVersionSemver?: string): number {
+  const match =
+    typeof rpcVersionSemver === 'string' ? rpcVersionSemver.match(/^(\d+)\.(\d+)\.(\d+)$/) : null;
+  if (match) {
+    const major = Number(match[1]);
+    const minor = Number(match[2]);
+    if (major === 6) return RPC_VERSION_4_1;
+    if (major === 5 && minor >= 3) return RPC_VERSION_4;
+    if (major === 5 && minor === 2) return RPC_VERSION_3;
+    if (major === 5 && minor < 2) return 15;
+    if (major > 6) return 0;
+  }
+  return Number.isInteger(rpcVersion) && rpcVersion > 0 ? rpcVersion : 0;
+}
+
 export interface RpcFeatures {
   labels: boolean;
   groups: boolean;
@@ -29,7 +48,8 @@ export interface RpcFeatures {
 }
 
 /** Feature availability for a daemon rpc-version; all false while unknown (0). */
-export function getRpcFeatures(rpcVersion: number): RpcFeatures {
+export function getRpcFeatures(rpcVersion: number, rpcVersionSemver?: string): RpcFeatures {
+  rpcVersion = effectiveRpcVersion(rpcVersion, rpcVersionSemver);
   return {
     labels: rpcVersion >= RPC_VERSION_3,
     groups: rpcVersion >= RPC_VERSION_4,
@@ -43,11 +63,13 @@ export function getRpcFeatures(rpcVersion: number): RpcFeatures {
 }
 
 /**
- * Backstop guard for calls the UI should already have hidden: throws when the
- * daemon version is known and too old. Version 0 (not yet known) passes.
+ * Backstop guard for calls the UI should already have hidden.
  */
 export function assertRpcVersion(rpcVersion: number, min: number, what: string): void {
-  if (rpcVersion > 0 && rpcVersion < min) {
+  if (rpcVersion <= 0) {
+    throw new ErrorWithCode(`${what}: RPC version is unknown`, 'UNKNOWN_RPC_VERSION');
+  }
+  if (rpcVersion < min) {
     throw new ErrorWithCode(
       `${what} requires Transmission RPC ${min}+ (daemon reports ${rpcVersion})`,
       'UNSUPPORTED_RPC_VERSION'

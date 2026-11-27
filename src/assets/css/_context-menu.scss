@@ -61,6 +61,16 @@
     cursor: default;
     pointer-events: none;
   }
+
+  &[aria-disabled="true"] {
+    color: var(--text-secondary);
+    cursor: default;
+  }
+}
+
+.context-menu-unavailable {
+  display: block;
+  font-size: 0.8em;
 }
 
 .context-menu-subtrigger {

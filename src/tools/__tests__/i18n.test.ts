@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { getLanguage, getLocale, getMessage, setLanguage } from '../i18n';
+import { getLanguage, getLocale, getMessage, getRpcUnavailableMessage, setLanguage } from '../i18n';
 
 vi.unmock('../i18n');
 afterEach(() => setLanguage('hu'));
@@ -18,6 +18,8 @@ describe('application translations', () => {
       'tracker.example'
     );
     expect(getMessage('seedTimeLimitConfirm', ['tracker.example', '48', '3'])).not.toContain('$');
+    expect(getMessage('rpcFeatureUpgrade', '4.1')).toContain('4.1');
+    expect(getMessage('seedTimeLimitBrowserWarning')).toContain('Chrome');
     expect(getMessage('missing-key')).toBe('');
     expect(getLanguage()).toBe('en');
     expect(document.documentElement.lang).toBe('en');
@@ -44,5 +46,18 @@ describe('application translations', () => {
         }
       }
     }
+  });
+
+  it('distinguishes an unknown server from a known older version in availability hints', () => {
+    setLanguage('en');
+    expect(getRpcUnavailableMessage(0, undefined, '4.0')).toBe(
+      getMessage('rpcCompatibilityUnknown')
+    );
+    expect(getRpcUnavailableMessage(18, '7.0.0', '4.0')).toBe(
+      getMessage('rpcCompatibilityUnknown')
+    );
+    expect(getRpcUnavailableMessage(16, undefined, '4.0')).toBe(
+      getMessage('rpcFeatureUpgrade', '4.0')
+    );
   });
 });

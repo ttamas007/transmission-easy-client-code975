@@ -48,6 +48,7 @@ interface TorrentDetailsInfoTabProps {
   peersLoading: boolean;
   peerWidths: Record<string, number>;
   getPeerResizeProps: (key: string) => ResizeHandleProps;
+  fileInfoUnavailable?: string;
 }
 
 // Same locale-provided unit suffixes ([w, d, h, m, s]) as getEta, so the
@@ -78,6 +79,7 @@ const TorrentDetailsInfoTab = ({
   peersLoading,
   peerWidths,
   getPeerResizeProps,
+  fileInfoUnavailable,
 }: TorrentDetailsInfoTabProps) => {
   const ratio =
     torrent.downloaded > 0
@@ -224,18 +226,30 @@ const TorrentDetailsInfoTab = ({
               </div>
             )}
 
-            {details.fileCount !== undefined && details.fileCount > 0 && (
+            {!fileInfoUnavailable && details.fileCount !== undefined && details.fileCount > 0 && (
               <div className="nf-subItem">
                 <label>{getMessage('fileCount')}</label>
                 <span>{details.fileCount}</span>
               </div>
             )}
 
-            {details.primaryMimeType && (
+            {!fileInfoUnavailable && details.primaryMimeType && (
               <div className="nf-subItem">
                 <label>{getMessage('primaryMimeType')}</label>
                 <span>{details.primaryMimeType}</span>
               </div>
+            )}
+            {fileInfoUnavailable && (
+              <>
+                <div className="nf-subItem">
+                  <label>{getMessage('fileCount')}</label>
+                  <span className="feature-unavailable">{fileInfoUnavailable}</span>
+                </div>
+                <div className="nf-subItem">
+                  <label>{getMessage('primaryMimeType')}</label>
+                  <span className="feature-unavailable">{fileInfoUnavailable}</span>
+                </div>
+              </>
             )}
 
             {details.corruptEver > 0 && (

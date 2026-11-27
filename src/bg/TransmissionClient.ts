@@ -2,6 +2,7 @@ import { getMessage } from '../tools/i18n';
 import TransmissionTransport from './TransmissionTransport';
 import type { TorrentId } from '../types';
 import type { TransmissionResponse } from './TransmissionTransport';
+import type { TorrentAddOptions, TorrentTransferLimits } from '../types/transmission';
 import SeedTimeLimitService from './SeedTimeLimitService';
 import type { SeedTimeLimitInput, SeedTimeLimitRule } from '../types/seedTimeLimit';
 import getLogger from '../tools/getLogger';
@@ -9,7 +10,6 @@ import TorrentService, {
   type NormalizedTorrent,
   type PeerData,
   type TorrentDetailData,
-  type TorrentAddOptions,
 } from './TorrentService';
 import FileService, { type NormalizedFile } from './FileService';
 import SettingsService, {
@@ -48,6 +48,7 @@ interface BgStore {
       data: { download: number; upload: number; time: number }[];
     };
     setSettings: (settings: NormalizedSettings) => void;
+    invalidateRpcVersion: () => void;
     lastErrorMessage?: string;
     setLastErrorMessage: (message: string | undefined) => void;
   };
@@ -85,9 +86,12 @@ class TransmissionClient {
           bg.daemon.start();
         }
       },
-      onTokenRefresh: () => {
+      onTokenRefresh: async (method) => {
         this.torrentService.resetResponseTime();
+        this.invalidateVersion();
+        if (method !== 'session-get') await this.refreshVersion();
       },
+      onConnectionFailure: () => this.invalidateVersion(),
     });
 
     this.torrentService = new TorrentService({
@@ -109,20 +113,25 @@ class TransmissionClient {
 
   private versionPromise: Promise<void> | null = null;
 
-  /**
-   * Ensure the daemon's rpc-version is known before version-dependent calls.
-   * Covers MV3 service-worker wake-ups where the alarm fires updateTorrents
-   * before any session-get has resolved. Self-heals: on failure the next poll
-   * retries, and the current cycle proceeds ungated (rpcVersion 0).
-   */
-  private ensureVersion(): Promise<void> {
-    if (this.transport.rpcVersion > 0) return Promise.resolve();
+  private invalidateVersion(): void {
+    this.transport.rpcVersion = 0;
+    this.bg.bgStore.client.invalidateRpcVersion();
+  }
+
+  private refreshVersion(): Promise<void> {
     if (!this.versionPromise) {
-      this.versionPromise = this.settingsService.updateSettings().catch(() => {
+      this.versionPromise = this.settingsService.updateSettings(false).finally(() => {
         this.versionPromise = null;
       });
     }
     return this.versionPromise;
+  }
+
+  private ensureVersion(): Promise<void> {
+    if (this.transport.rpcVersion > 0) return Promise.resolve();
+    return this.refreshVersion().catch((err) => {
+      getLogger('TransmissionClient').error('Unable to verify RPC version', err);
+    });
   }
 
   // Torrent operations
@@ -211,8 +220,13 @@ class TransmissionClient {
   queueBottom(ids: TorrentId[]): Promise<TransmissionResponse> {
     return this.torrentService.queueBottom(ids);
   }
-  sendFiles(urls: string[], directory?: string): Promise<TransmissionResponse> {
-    return this.torrentService.sendFiles(urls, directory);
+  async sendFiles(
+    urls: string[],
+    directory?: string,
+    options?: TorrentAddOptions
+  ): Promise<TransmissionResponse> {
+    if (options?.labels?.length && this.transport.rpcVersion === 0) await this.refreshVersion();
+    return this.torrentService.sendFiles(urls, directory, options);
   }
   putTorrent(
     data: { blob?: Blob; url?: string },
@@ -226,6 +240,12 @@ class TransmissionClient {
   }
   getTorrentDetails(id: TorrentId): Promise<TorrentDetailData> {
     return this.torrentService.getTorrentDetails(id);
+  }
+  setTorrentTransferLimits(
+    id: number,
+    limits: TorrentTransferLimits
+  ): Promise<TorrentTransferLimits> {
+    return this.torrentService.setTransferLimits(id, limits);
   }
   setTrackerList(ids: TorrentId[], trackerList: string): Promise<TransmissionResponse> {
     return this.torrentService.setTrackerList(ids, trackerList);

@@ -1,10 +1,14 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { getMessage } from '../../tools/i18n';
+import { OptionDefaultHelp } from './OptionDefaultHelp';
 
 interface Props {
   label: string;
   savedPath: string;
   onSave: (path: string) => Promise<string>;
+  disabled?: boolean;
+  option?: string;
+  version?: string;
 }
 
 const hasControlCharacters = (text: string) =>
@@ -22,7 +26,14 @@ function pathError(path: string): string | undefined {
   return undefined;
 }
 
-export default function ScriptPathField({ label, savedPath, onSave }: Props) {
+export default function ScriptPathField({
+  label,
+  savedPath,
+  onSave,
+  disabled = false,
+  option = 'scriptTorrentDoneFilename',
+  version,
+}: Props) {
   const [value, setValue] = useState(savedPath);
   const [loaded, setLoaded] = useState(savedPath);
   const [pending, setPending] = useState(false);
@@ -46,7 +57,7 @@ export default function ScriptPathField({ label, savedPath, onSave }: Props) {
   const invalid = pathError(value);
   const current = result?.path === value ? result : null;
   const apply = async () => {
-    if (invalid || pending) return;
+    if (invalid || pending || disabled) return;
     setPending(true);
     setResult(null);
     try {
@@ -70,37 +81,47 @@ export default function ScriptPathField({ label, savedPath, onSave }: Props) {
 
   return (
     <div className="script-path-field">
-      <label htmlFor={id}>
-        <span>{label}</span>
-        <div className="blocklist-url-row">
-          <input
-            id={id}
-            type="text"
-            value={value}
-            disabled={pending}
-            aria-invalid={Boolean(invalid || current?.error)}
-            aria-describedby={`${id}-hint ${id}-result`}
-            onChange={(event) => {
-              setValue(event.target.value);
+      <div className="option-with-help">
+        <label htmlFor={id}>
+          <span>{label}</span>
+        </label>
+        <OptionDefaultHelp
+          option={option}
+          source="daemon"
+          version={version}
+          label={label}
+          text={getMessage('scriptPathScope')}
+        />
+      </div>
+      <div className="blocklist-url-row">
+        <input
+          id={id}
+          type="text"
+          value={value}
+          placeholder={getMessage('scriptPathExample')}
+          disabled={pending || disabled}
+          aria-invalid={Boolean(invalid || current?.error)}
+          aria-describedby={`${id}-hint ${id}-result`}
+          onChange={(event) => {
+            setValue(event.target.value);
+            setResult(null);
+          }}
+          onPaste={(event) => {
+            const text = event.clipboardData.getData('text');
+            if (hasControlCharacters(text)) {
+              event.preventDefault();
+              setValue(text);
               setResult(null);
-            }}
-            onPaste={(event) => {
-              const text = event.clipboardData.getData('text');
-              if (hasControlCharacters(text)) {
-                event.preventDefault();
-                setValue(text);
-                setResult(null);
-              }
-            }}
-          />
-          <button type="button" onClick={apply} disabled={Boolean(invalid) || pending}>
-            {getMessage(pending ? 'scriptPathSaving' : 'DLG_BTN_APPLY')}
-          </button>
-        </div>
-      </label>
-      <p className="hint" id={`${id}-hint`}>
+            }
+          }}
+        />
+        <button type="button" onClick={apply} disabled={Boolean(invalid) || pending || disabled}>
+          {getMessage(pending ? 'scriptPathSaving' : 'DLG_BTN_APPLY')}
+        </button>
+      </div>
+      <span className="visually-hidden" id={`${id}-hint`}>
         {getMessage('scriptPathScope')}
-      </p>
+      </span>
       <p id={`${id}-result`} role={invalid || current?.error ? 'alert' : 'status'}>
         {invalid
           ? getMessage(invalid)

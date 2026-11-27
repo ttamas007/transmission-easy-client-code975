@@ -1,3 +1,4 @@
+import OptionWithDefault from './OptionDefaultHelp';
 import { getMessage } from '../../tools/i18n';
 import React, { useState, useCallback, useRef } from 'react';
 import { observer } from 'mobx-react';
@@ -68,61 +69,69 @@ const NotifyOptions = observer(() => {
   return (
     <div className="page notify">
       <h2>{getMessage('optNotify')}</h2>
-      <label>
-        <span>{getMessage('showNotificationOnDownloadComplete')}</span>
-        <span className="toggle-switch">
-          <input
-            defaultChecked={configStore.showDownloadCompleteNotifications}
-            onChange={handleChange}
-            type="checkbox"
-            name="showDownloadCompleteNotifications"
-          />
-          <span className="toggle-slider"></span>
-        </span>
-      </label>
-      <label>
-        <span>{getMessage('displayActiveTorrentCountIcon')}</span>
-        <span className="toggle-switch">
-          <input
-            defaultChecked={configStore.showActiveCountBadge}
-            onChange={handleChange}
-            type="checkbox"
-            name="showActiveCountBadge"
-          />
-          <span className="toggle-slider"></span>
-        </span>
-      </label>
-      <label>
-        <span>{getMessage('badgeColor')}</span>
-        <Popover
-          isOpen={colorPickerOpened}
-          onClickOutside={handleCloseColorPicker}
-          positions={['bottom']}
-          content={<RgbColorPicker color={pickerColor} onChange={handleColorChange} />}
-        >
-          <span
-            onClick={colorPickerOpened ? handleCloseColorPicker : handleOpenColorPicker}
-            className="selectColor"
-            style={{ backgroundColor: `rgb(${pickerColor.r},${pickerColor.g},${pickerColor.b})` }}
-          />
-        </Popover>
-      </label>
-      <label>
-        <span>{getMessage('backgroundUpdateInterval')}</span>
-        {/* MV3 alarms floor at one minute: offering 1000ms promised a
+      <OptionWithDefault option="showNotificationOnDownloadComplete" source="extension">
+        <label>
+          <span>{getMessage('showNotificationOnDownloadComplete')}</span>
+          <span className="toggle-switch">
+            <input
+              defaultChecked={configStore.showDownloadCompleteNotifications}
+              onChange={handleChange}
+              type="checkbox"
+              name="showDownloadCompleteNotifications"
+            />
+            <span className="toggle-slider"></span>
+          </span>
+        </label>
+      </OptionWithDefault>
+      <OptionWithDefault option="displayActiveTorrentCountIcon" source="extension">
+        <label>
+          <span>{getMessage('displayActiveTorrentCountIcon')}</span>
+          <span className="toggle-switch">
+            <input
+              defaultChecked={configStore.showActiveCountBadge}
+              onChange={handleChange}
+              type="checkbox"
+              name="showActiveCountBadge"
+            />
+            <span className="toggle-slider"></span>
+          </span>
+        </label>
+      </OptionWithDefault>
+      <OptionWithDefault option="badgeColor" source="extension">
+        <label>
+          <span>{getMessage('badgeColor')}</span>
+          <Popover
+            isOpen={colorPickerOpened}
+            onClickOutside={handleCloseColorPicker}
+            positions={['bottom']}
+            content={<RgbColorPicker color={pickerColor} onChange={handleColorChange} />}
+          >
+            <span
+              onClick={colorPickerOpened ? handleCloseColorPicker : handleOpenColorPicker}
+              className="selectColor"
+              style={{ backgroundColor: `rgb(${pickerColor.r},${pickerColor.g},${pickerColor.b})` }}
+            />
+          </Popover>
+        </label>
+      </OptionWithDefault>
+      <OptionWithDefault option="backgroundUpdateInterval" source="extension">
+        <label>
+          <span>{getMessage('backgroundUpdateInterval')}</span>
+          {/* MV3 alarms floor at one minute: offering 1000ms promised a
             granularity the platform cannot deliver — every value from 1000 to
             59999 silently behaved as 60000 */}
-        <input
-          defaultValue={configStore.backgroundUpdateInterval}
-          onChange={handleSetInt}
-          onBlur={handleIntBlur}
-          type="number"
-          name="backgroundUpdateInterval"
-          min="60000"
-          step="60000"
-        />{' '}
-        <span>{getMessage('ms')}</span>
-      </label>
+          <input
+            defaultValue={configStore.backgroundUpdateInterval}
+            onChange={handleSetInt}
+            onBlur={handleIntBlur}
+            type="number"
+            name="backgroundUpdateInterval"
+            min="60000"
+            step="60000"
+          />{' '}
+          <span>{getMessage('ms')}</span>
+        </label>
+      </OptionWithDefault>
     </div>
   );
 });

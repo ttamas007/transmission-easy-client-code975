@@ -858,6 +858,42 @@
     "DT_TAB_SEED_LIMITS": {
         "message": "Límites de compartición"
     },
+    "torrentLimitsTab": {
+        "message": "Transfer Limits"
+    },
+    "torrentLimitsHint": {
+        "message": "Enter whole numbers of 0 or greater. Speed limits are 0–2147483 kB/s (1000 bytes/s); the peer limit is 0–65535."
+    },
+    "torrentLimitsDownloadEnabled": {
+        "message": "Enable download speed limit"
+    },
+    "torrentLimitsUploadEnabled": {
+        "message": "Enable upload speed limit"
+    },
+    "torrentLimitsHonorSession": {
+        "message": "Honor global speed limits"
+    },
+    "torrentLimitsPeers": {
+        "message": "Maximum peers"
+    },
+    "torrentLimitsSave": {
+        "message": "Save changes"
+    },
+    "torrentLimitsSaved": {
+        "message": "Limits saved and verified."
+    },
+    "torrentLimitsUnavailable": {
+        "message": "The server did not provide transfer limits in the supported ranges. Editing is unavailable."
+    },
+    "torrentLimitsInvalid": {
+        "message": "Invalid torrent ID or transfer limits."
+    },
+    "torrentLimitsReadbackFailed": {
+        "message": "The server did not confirm the requested transfer limits."
+    },
+    "torrentLimitsSaveFailed": {
+        "message": "Could not save or verify the limits. The server may have applied them; close and reopen the details to check before retrying."
+    },
     "DT_COMMENT": {
         "message": "Comentario"
     },
@@ -1371,5 +1407,125 @@
     },
     "scriptPathUnchecked": {
         "message": "The format looks valid. File existence and executability are unverified; Apply checks saving and reading back the setting."
+    },
+    "seedTimeLimitBrowserWarning": {
+        "message": "Chrome must be running for seed-time checks. Checks are periodic, so stopping may be delayed."
+    },
+    "rpcVersionChangedRetry": {
+        "message": "The Transmission version changed. Check the settings and retry the operation."
+    },
+    "rpcCompatibility": {
+        "message": "Transmission compatibility"
+    },
+    "rpcCompatibilityChecking": {
+        "message": "Checking server compatibility..."
+    },
+    "rpcCompatibilityUnknown": {
+        "message": "Server compatibility could not be verified. Check the connection and retry."
+    },
+    "rpcFeatureAvailable": {
+        "message": "Available"
+    },
+    "rpcFeatureUpgrade": {
+        "message": "Available after upgrading to Transmission $VERSION$ or later",
+        "placeholders": {
+            "version": { "content": "$1" }
+        }
+    },
+    "addStartMode": {
+        "message": "Start mode"
+    },
+    "addServerDefault": {
+        "message": "Use server default"
+    },
+    "addStartNow": {
+        "message": "Start after adding"
+    },
+    "addStartPaused": {
+        "message": "Add paused"
+    },
+    "addPriority": {
+        "message": "Bandwidth priority"
+    },
+    "addPriorityLow": {
+        "message": "Low"
+    },
+    "addPriorityNormal": {
+        "message": "Normal"
+    },
+    "addPriorityHigh": {
+        "message": "High"
+    },
+    "addLabels": {
+        "message": "Labels"
+    },
+    "addLabelsHint": {
+        "message": "Separate labels with commas."
+    },
+    "addClearLabels": {
+        "message": "Clear labels"
+    },
+    "addResultUncertain": {
+        "message": "The result could not be confirmed. Check the torrent list before trying again."
+    },
+    "settingsHelpFor": {
+        "message": "Help: $1"
+    },
+    "scriptPathExample": {
+        "message": "e.g. /config/scripts/exe-permissions.sh"
+    },
+    "settingsDefaultUnknown": {
+        "message": "The factory default for this version is unknown."
+    },
+    "settingsDefaultOn": {
+        "message": "on"
+    },
+    "settingsDefaultOff": {
+        "message": "off"
+    },
+    "settingsDefaultEmpty": {
+        "message": "empty"
+    },
+    "settingsExtensionDefault": {
+        "message": "Initial extension default: $1."
+    },
+    "settingsDaemonDefault": {
+        "message": "Transmission $1 factory default: $2. The installation can override it."
+    },
+    "settingsDefaultDownloadDir": {
+        "message": "the environment-dependent default download path"
+    },
+    "settingsDefaultAllDays": {
+        "message": "every day"
+    },
+    "settingsDefaultEncryptionLegacy": {
+        "message": "prefer encryption in a standard build, prefer unencrypted in a lightweight build"
+    },
+    "transmissionVersionChecking": {
+        "message": "Checking the official Transmission release…"
+    },
+    "transmissionVersionCheckFailed": {
+        "message": "Could not retrieve the latest release from GitHub. The status is unknown."
+    },
+    "transmissionVersionUnknown": {
+        "message": "Latest official release: $1. The server version is unknown or cannot be compared."
+    },
+    "transmissionVersionOlder": {
+        "message": "A newer official Transmission release is available: $1."
+    },
+    "transmissionVersionCurrent": {
+        "message": "The server version matches the latest official release: $1."
+    },
+    "transmissionVersionNewer": {
+        "message": "The server version number is newer than the latest official release: $1."
+    },
+    "transmissionVersionNotice": {
+        "message": "The check contacts GitHub without sending server details; GitHub can see your IP address. A package maintainer may backport fixes to an older version."
+    },
+    "transmissionVersionRecheck": {
+        "message": "Check Transmission version again"
+    },
+    "transmissionVersionReleasePage": {
+        "message": "Official releases"
     }
 }

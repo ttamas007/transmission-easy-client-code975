@@ -1,6 +1,7 @@
 import { observable, runInAction } from 'mobx';
 import hu from '../_locales/hu/messages.json';
 import en from '../_locales/en/messages.json';
+import { effectiveRpcVersion } from './rpcCompat';
 
 export type Language = 'hu' | 'en';
 interface Message {
@@ -43,4 +44,14 @@ export function getMessage(key: string, substitutions?: string | string[]): stri
       return placeholder ? substitute(placeholder[1].content) : token;
     }
   );
+}
+
+export function getRpcUnavailableMessage(
+  rpcVersion: number | undefined,
+  rpcVersionSemver: string | undefined,
+  requiredVersion: string
+): string {
+  return effectiveRpcVersion(rpcVersion ?? 0, rpcVersionSemver) === 0
+    ? getMessage('rpcCompatibilityUnknown')
+    : getMessage('rpcFeatureUpgrade', requiredVersion);
 }

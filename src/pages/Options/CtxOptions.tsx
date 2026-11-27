@@ -1,3 +1,4 @@
+import OptionWithDefault from './OptionDefaultHelp';
 import { getMessage } from '../../tools/i18n';
 import React, {
   useRef,
@@ -12,6 +13,7 @@ import { useOptionsPage } from '../../hooks/useOptionsPage';
 import type { Folder } from '../../types/bg';
 import type { DownloadDirectories } from '../../bg/SettingsService';
 import callApi from '../../tools/callApi';
+import HelpTooltip from '../../components/HelpTooltip';
 
 interface ConfigStore {
   folders: Folder[];
@@ -136,8 +138,10 @@ const CtxOptionsDirs = observer(({ configStore, handleChange }: CtxOptionsDirsPr
 
   return (
     <div className="dir-manager">
-      <h3>{getMessage('dirList')}</h3>
-      <p className="section-hint">{getMessage('dirListHint')}</p>
+      <h3 className="heading-with-help">
+        {getMessage('dirList')}
+        <HelpTooltip label={getMessage('dirList')} text={getMessage('dirListHint')} />
+      </h3>
       <form onSubmit={handleSubmit} autoComplete="off" className="dir-form">
         <p className="section-hint">{getMessage('knownDirectoriesHint')}</p>
         <div className="dir-form-row known-directories">
@@ -201,42 +205,48 @@ const CtxOptionsDirs = observer(({ configStore, handleChange }: CtxOptionsDirsPr
         </div>
       </div>
       <h3>{getMessage('options')}</h3>
-      <label>
-        <span>{getMessage('treeViewContextMenu')}</span>
-        <span className="toggle-switch">
-          <input
-            onChange={handleChange}
-            defaultChecked={configStore.treeViewContextMenu}
-            type="checkbox"
-            name="treeViewContextMenu"
-          />
-          <span className="toggle-slider"></span>
-        </span>
-      </label>
-      <label>
-        <span>{getMessage('showDefaultFolderContextMenuItem')}</span>
-        <span className="toggle-switch">
-          <input
-            onChange={handleChange}
-            defaultChecked={configStore.putDefaultPathInContextMenu}
-            type="checkbox"
-            name="putDefaultPathInContextMenu"
-          />
-          <span className="toggle-slider"></span>
-        </span>
-      </label>
-      <label>
-        <span>{getMessage('selectDownloadCategoryOnAddItemFromContextMenu')}</span>
-        <span className="toggle-switch">
-          <input
-            onChange={handleChange}
-            defaultChecked={configStore.selectDownloadCategoryAfterPutTorrentFromContextMenu}
-            type="checkbox"
-            name="selectDownloadCategoryAfterPutTorrentFromContextMenu"
-          />
-          <span className="toggle-slider"></span>
-        </span>
-      </label>
+      <OptionWithDefault option="treeViewContextMenu" source="extension">
+        <label>
+          <span>{getMessage('treeViewContextMenu')}</span>
+          <span className="toggle-switch">
+            <input
+              onChange={handleChange}
+              defaultChecked={configStore.treeViewContextMenu}
+              type="checkbox"
+              name="treeViewContextMenu"
+            />
+            <span className="toggle-slider"></span>
+          </span>
+        </label>
+      </OptionWithDefault>
+      <OptionWithDefault option="showDefaultFolderContextMenuItem" source="extension">
+        <label>
+          <span>{getMessage('showDefaultFolderContextMenuItem')}</span>
+          <span className="toggle-switch">
+            <input
+              onChange={handleChange}
+              defaultChecked={configStore.putDefaultPathInContextMenu}
+              type="checkbox"
+              name="putDefaultPathInContextMenu"
+            />
+            <span className="toggle-slider"></span>
+          </span>
+        </label>
+      </OptionWithDefault>
+      <OptionWithDefault option="selectDownloadCategoryOnAddItemFromContextMenu" source="extension">
+        <label>
+          <span>{getMessage('selectDownloadCategoryOnAddItemFromContextMenu')}</span>
+          <span className="toggle-switch">
+            <input
+              onChange={handleChange}
+              defaultChecked={configStore.selectDownloadCategoryAfterPutTorrentFromContextMenu}
+              type="checkbox"
+              name="selectDownloadCategoryAfterPutTorrentFromContextMenu"
+            />
+            <span className="toggle-slider"></span>
+          </span>
+        </label>
+      </OptionWithDefault>
     </div>
   );
 });

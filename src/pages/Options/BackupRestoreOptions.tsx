@@ -1,6 +1,7 @@
 import { getMessage } from '../../tools/i18n';
 import React, { useState, useCallback, useRef, useEffect, type MouseEvent } from 'react';
 import getLogger from '../../tools/getLogger';
+import HelpTooltip from '../../components/HelpTooltip';
 import { storageGet, storageSet } from '../../tools/chromeStorage';
 import { migrateConfig } from '../../tools/loadConfig';
 import {
@@ -236,8 +237,10 @@ const BackupRestoreOptions = () => {
       <h2>{getMessage('backupRestore')}</h2>
 
       <div className="backup-section">
-        <h3>{getMessage('backup')}</h3>
-        <p className="section-hint">{getMessage('backupHint')}</p>
+        <h3 className="heading-with-help">
+          {getMessage('backup')}
+          <HelpTooltip label={getMessage('backup')} text={getMessage('backupHint')} />
+        </h3>
         <p className="section-hint">{getMessage('backupIncludesCredentials')}</p>
         <div className="backup-actions">
           <button type="button" onClick={handleLoadConfig} disabled={loadState === 'pending'}>
@@ -277,8 +280,10 @@ const BackupRestoreOptions = () => {
       </div>
 
       <div className="backup-section">
-        <h3>{getMessage('restore')}</h3>
-        <p className="section-hint">{getMessage('restoreHint')}</p>
+        <h3 className="heading-with-help">
+          {getMessage('restore')}
+          <HelpTooltip label={getMessage('restore')} text={getMessage('restoreHint')} />
+        </h3>
         <div className="backup-actions">
           <button
             type="button"

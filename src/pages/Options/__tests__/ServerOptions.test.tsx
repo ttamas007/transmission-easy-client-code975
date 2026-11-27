@@ -1,10 +1,11 @@
 import React from 'react';
-import { describe, expect, it, afterEach } from 'vitest';
+import { describe, expect, it, afterEach, vi } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { applyPatch } from 'mobx-state-tree';
 import RootStoreCtx from '../../../tools/rootStoreCtx';
 import RootStore from '../../../stores/RootStore';
 import ServerOptions from '../ServerOptions';
+vi.mock('../TransmissionVersionStatus', () => ({ default: () => null }));
 
 afterEach(cleanup);
 

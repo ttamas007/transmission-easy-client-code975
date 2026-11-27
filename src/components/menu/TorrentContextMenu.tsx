@@ -1,4 +1,4 @@
-import { getMessage } from '../../tools/i18n';
+import { getMessage, getRpcUnavailableMessage } from '../../tools/i18n';
 import React, { ReactNode } from 'react';
 import * as ContextMenu from '@radix-ui/react-context-menu';
 import { observer } from 'mobx-react';
@@ -63,6 +63,9 @@ const TorrentMenuContent = observer(() => {
 
   const firstTorrent =
     selectedIds.length > 0 ? (client.torrents.get(selectedIds[0]) as Torrent | undefined) : null;
+  const settings = client.settings;
+  const labelsAvailable = settings?.features.labels ?? false;
+  const sequentialAvailable = settings?.features.sequentialDownload ?? false;
 
   // Collect available actions from selected torrents
   const actions: string[] = ['_', 'remove', 'remove_with', 'extra', 'order', 'torrent_files'];
@@ -282,28 +285,56 @@ const TorrentMenuContent = observer(() => {
             <ContextMenu.Item className="context-menu-item" onSelect={handleMove}>
               {getMessage('move')}
             </ContextMenu.Item>
-            {/* Labels need Transmission 3.0+: on older daemons the dialog
-                could open but every Apply was rejected by the bg backstop */}
-            {client.settings?.features.labels && (
-              <ContextMenu.Item className="context-menu-item" onSelect={handleSetLabels}>
+            <ContextMenu.Item
+              className="context-menu-item"
+              aria-disabled={!labelsAvailable}
+              onSelect={(event) => {
+                if (!labelsAvailable) event.preventDefault();
+                else handleSetLabels();
+              }}
+            >
+              <span>
                 {getMessage('OV_COL_LABEL')}
-              </ContextMenu.Item>
-            )}
+                {!labelsAvailable && (
+                  <small className="context-menu-unavailable">
+                    {getRpcUnavailableMessage(
+                      settings?.rpcVersion,
+                      settings?.rpcVersionSemver,
+                      '3.0'
+                    )}
+                  </small>
+                )}
+              </span>
+            </ContextMenu.Item>
             <ContextMenu.Item className="context-menu-item" onSelect={handleReannounce}>
               {getMessage('reannounce')}
             </ContextMenu.Item>
-            {client.settings?.features.sequentialDownload && (
-              <ContextMenu.Item
-                className="context-menu-item"
-                onSelect={() =>
+            <ContextMenu.Item
+              className="context-menu-item"
+              aria-disabled={!sequentialAvailable}
+              onSelect={(event) => {
+                if (!sequentialAvailable) event.preventDefault();
+                else {
                   report(
                     client.setSequentialDownload(selectedIds, !firstTorrent?.sequentialDownload)
-                  )
+                  );
                 }
-              >
-                {(firstTorrent?.sequentialDownload ? '✓ ' : '') + getMessage('sequentialDownload')}
-              </ContextMenu.Item>
-            )}
+              }}
+            >
+              <span>
+                {(sequentialAvailable && firstTorrent?.sequentialDownload ? '✓ ' : '') +
+                  getMessage('sequentialDownload')}
+                {!sequentialAvailable && (
+                  <small className="context-menu-unavailable">
+                    {getRpcUnavailableMessage(
+                      settings?.rpcVersion,
+                      settings?.rpcVersionSemver,
+                      '4.1'
+                    )}
+                  </small>
+                )}
+              </span>
+            </ContextMenu.Item>
           </ContextMenu.SubContent>
         </ContextMenu.Portal>
       </ContextMenu.Sub>

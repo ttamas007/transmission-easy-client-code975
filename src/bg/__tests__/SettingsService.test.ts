@@ -168,6 +168,38 @@ describe('SettingsService.updateSettings', () => {
     expect(normalized.downloadDir).toBe('/downloads');
     expect(normalized.seedRatioLimit).toBe(2);
   });
+
+  it('enables supported features from semantic RPC version without inventing a numeric version', async () => {
+    const { service, sendAction, transport, applySettings } = createService();
+    const session: Record<string, unknown> = { ...MODERN_SESSION };
+    delete session.rpc_version;
+    sendAction.mockResolvedValue({ result: 'success', arguments: session });
+    await service.updateSettings();
+    expect(transport.rpcVersion).toBe(18);
+    const normalized = applySettings.mock.calls[0][0] as NormalizedSettings;
+    expect(normalized.rpcVersion).toBe(0);
+    expect(normalized.rpcVersionSemver).toBe('6.0.0');
+  });
+
+  it('does not restore a stale known version when the statistics request loses the connection', async () => {
+    const { service, sendAction, transport, applySettings } = createService();
+    sendAction.mockResolvedValueOnce({ result: 'success', arguments: MODERN_SESSION });
+    sendAction.mockImplementationOnce(() => {
+      transport.rpcVersion = 0;
+      return Promise.reject(new TypeError('Connection lost'));
+    });
+
+    await service.updateSettings();
+
+    expect(applySettings).toHaveBeenCalledWith(
+      expect.objectContaining({
+        downloadDir: '/downloads',
+        rpcVersion: 0,
+        rpcVersionSemver: undefined,
+        version: undefined,
+      })
+    );
+  });
 });
 
 describe('SettingsService.getDownloadDirectories', () => {
@@ -259,10 +291,12 @@ describe('SettingsService version gating', () => {
     expect(sendAction).toHaveBeenCalledWith({ method: 'group-get', arguments: {} });
   });
 
-  it('passes through when the version is not known yet (backstop only)', async () => {
+  it('blocks version-dependent calls until the version is known', async () => {
     const { service, sendAction } = createService(0);
-    sendAction.mockResolvedValue({ result: 'success', arguments: {} });
-    await expect(service.setDefaultTrackers('udp://a')).resolves.toBeUndefined();
+    await expect(service.setDefaultTrackers('udp://a')).rejects.toMatchObject({
+      code: 'UNKNOWN_RPC_VERSION',
+    });
+    expect(sendAction).not.toHaveBeenCalled();
   });
 });
 

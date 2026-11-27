@@ -7,6 +7,7 @@
 
 import type { TorrentId } from './index';
 import type { SeedTimeLimitInput } from './seedTimeLimit';
+import type { TorrentAddOptions, TorrentTransferLimits } from './transmission';
 
 // Discriminated union of all message types
 export type BgMessage =
@@ -49,6 +50,7 @@ export type BgMessage =
   | GetTorrentDetailsMessage
   | SetTrackerListMessage
   | SetSeedLimitsMessage
+  | SetTorrentTransferLimitsMessage
   | SetSequentialDownloadMessage;
 
 // Store sync messages
@@ -185,6 +187,7 @@ export interface SendFilesMessage {
   // A plain path string — this is what the dialogs actually send; typing it
   // as Folder once hid a bug where the service read `.path` off a string
   directory?: string;
+  options?: TorrentAddOptions;
 }
 
 export interface GetFreeSpaceMessage {
@@ -296,4 +299,10 @@ export interface SetSeedLimitsMessage {
   seedRatioLimit: number;
   seedIdleMode: number;
   seedIdleLimit: number;
+}
+
+export interface SetTorrentTransferLimitsMessage {
+  action: 'setTorrentTransferLimits';
+  id: number;
+  limits: TorrentTransferLimits;
 }

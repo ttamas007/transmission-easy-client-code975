@@ -47,6 +47,12 @@
 // otherwise a right-click opens a menu straight over an open dialog.
 $z-dialog: 2000;
 
+.add-url-dialog .nf-notifi {
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
 .nf-notifi {
   position: fixed;
   right: 0;
@@ -389,6 +395,10 @@ div.loading {
         margin-bottom: 0;
       }
 
+      .feature-unavailable {
+        color: var(--text-secondary);
+      }
+
       select,
       input[type="number"] {
         flex: 1;
@@ -403,6 +413,61 @@ div.loading {
         &:focus {
           @include input-focus;
         }
+      }
+    }
+  }
+
+  .transfer-limits-form {
+    text-align: left;
+
+    > p {
+      margin: 0 0 12px;
+      font-size: $font-size-sm;
+      color: var(--text-secondary);
+    }
+
+    fieldset {
+      min-width: 0;
+      border: 0;
+      margin: 0;
+      padding: 0;
+
+      &:disabled {
+        opacity: 0.6;
+      }
+    }
+
+    legend {
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .transfer-limit-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 10px 0 6px;
+    }
+
+    .transfer-limit-field {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(5rem, 8rem);
+      align-items: center;
+      gap: 8px;
+      margin: 6px 0;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      min-width: 0;
+      padding: 6px 8px;
+      border: 1px solid var(--border-color);
+      border-radius: $radius-sm;
+      background-color: var(--input-bg);
+      color: var(--text-color);
+
+      &:focus {
+        @include input-focus;
       }
     }
   }

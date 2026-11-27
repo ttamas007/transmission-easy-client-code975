@@ -1,21 +1,33 @@
-import { getMessage } from '../../tools/i18n';
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { getMessage, getRpcUnavailableMessage } from '../../tools/i18n';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { observer } from 'mobx-react';
 import Dialog from './Dialog';
 import { useDialogClose } from '../../hooks/useDialogClose';
 import useRootStore from '../../hooks/useRootStore';
 import { useResizableColumns } from '../../hooks/useResizableColumns';
 import type { PeerData, TorrentDetailData } from '../../bg/TorrentService';
+import type { TorrentTransferLimits } from '../../types/transmission';
 import TorrentDetailsInfoTab from './tabs/TorrentDetailsInfoTab';
 import TorrentDetailsTrackersTab from './tabs/TorrentDetailsTrackersTab';
 import TorrentDetailsSeedLimitsTab from './tabs/TorrentDetailsSeedLimitsTab';
+import TorrentDetailsTransferLimitsTab from './tabs/TorrentDetailsTransferLimitsTab';
 import showError from '../../tools/showError';
+import { effectiveRpcVersion } from '../../tools/rpcCompat';
 
 interface RootStore {
   client: {
-    settings: { features: { trackerList: boolean } } | null;
+    settings: {
+      rpcVersion: number;
+      rpcVersionSemver?: string;
+      features: { trackerList: boolean; extendedFileInfo: boolean };
+    } | null;
     getPeers: (id: number) => Promise<PeerData[]>;
     getTorrentDetails: (id: number) => Promise<TorrentDetailData>;
+    updateSettings: () => Promise<unknown>;
+    setTorrentTransferLimits: (
+      id: number,
+      limits: TorrentTransferLimits
+    ) => Promise<TorrentTransferLimits>;
     setTrackerList: (ids: number[], trackerList: string) => Promise<void>;
     setSeedLimits: (
       ids: number[],
@@ -74,7 +86,7 @@ interface TorrentDetailsDialogProps {
   dialogStore: TorrentDetailsDialogStore;
 }
 
-type TabId = 'info' | 'trackers' | 'seedLimits';
+type TabId = 'info' | 'trackers' | 'seedLimits' | 'transferLimits';
 
 const TorrentDetailsDialog = observer(({ dialogStore }: TorrentDetailsDialogProps) => {
   const torrent = dialogStore.torrent;
@@ -86,6 +98,7 @@ const TorrentDetailsDialog = observer(({ dialogStore }: TorrentDetailsDialogProp
   const [details, setDetails] = useState<TorrentDetailData | null>(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsError, setDetailsError] = useState(false);
+  const detailsRequest = useRef(0);
 
   // Tracker edit state
   const [trackerListText, setTrackerListText] = useState('');
@@ -144,9 +157,11 @@ const TorrentDetailsDialog = observer(({ dialogStore }: TorrentDetailsDialogProp
   const fetchDetails = useCallback(
     (initFields: boolean) => {
       if (torrentId == null) return;
+      const request = ++detailsRequest.current;
       setDetailsLoading(true);
       rootStore.client?.getTorrentDetails(torrentId).then(
         (data) => {
+          if (request !== detailsRequest.current) return;
           setDetails(data);
           // The edit fields only re-seed on load/retry — a background refetch
           // (after Apply) must not clobber what the user is typing
@@ -161,6 +176,7 @@ const TorrentDetailsDialog = observer(({ dialogStore }: TorrentDetailsDialogProp
           setDetailsLoading(false);
         },
         () => {
+          if (request !== detailsRequest.current) return;
           // Without an error state the Trackers and Seed-limit tabs rendered
           // permanently blank with no explanation and no way to retry
           setDetailsError(true);
@@ -207,9 +223,34 @@ const TorrentDetailsDialog = observer(({ dialogStore }: TorrentDetailsDialogProp
       );
   }, [torrentId, seedRatioMode, seedRatioLimit, seedIdleMode, seedIdleLimit, rootStore.client]);
 
+  const handleSaveTransferLimits = useCallback(
+    async (limits: TorrentTransferLimits) => {
+      if (torrentId == null) throw new Error(getMessage('torrentLimitsInvalid'));
+      const saved = await rootStore.client.setTorrentTransferLimits(torrentId, limits);
+      detailsRequest.current++;
+      setDetailsLoading(false);
+      setDetailsError(false);
+      setDetails((current) =>
+        current
+          ? {
+              ...current,
+              ...saved,
+              transferLimits: saved,
+            }
+          : current
+      );
+      return saved;
+    },
+    [torrentId, rootStore.client]
+  );
+
   if (!torrent) {
     return null;
   }
+
+  const serverSettings = rootStore.client?.settings;
+  const versionKnown =
+    effectiveRpcVersion(serverSettings?.rpcVersion ?? 0, serverSettings?.rpcVersionSemver) > 0;
 
   return (
     <Dialog onClose={handleClose} className="torrent-details-dialog">
@@ -237,6 +278,12 @@ const TorrentDetailsDialog = observer(({ dialogStore }: TorrentDetailsDialogProp
           >
             {getMessage('DT_TAB_SEED_LIMITS')}
           </button>
+          <button
+            className={activeTab === 'transferLimits' ? 'active' : ''}
+            onClick={() => setActiveTab('transferLimits')}
+          >
+            {getMessage('torrentLimitsTab')}
+          </button>
         </div>
 
         <div className="torrent-details-content">
@@ -259,6 +306,15 @@ const TorrentDetailsDialog = observer(({ dialogStore }: TorrentDetailsDialogProp
               peersLoading={peersLoading}
               peerWidths={peerResize.widths}
               getPeerResizeProps={peerResize.getResizeProps}
+              fileInfoUnavailable={
+                rootStore.client?.settings?.features.extendedFileInfo
+                  ? undefined
+                  : getRpcUnavailableMessage(
+                      rootStore.client?.settings?.rpcVersion,
+                      rootStore.client?.settings?.rpcVersionSemver,
+                      '4.0'
+                    )
+              }
             />
           )}
 
@@ -273,6 +329,11 @@ const TorrentDetailsDialog = observer(({ dialogStore }: TorrentDetailsDialogProp
               trackerWidths={trackerResize.widths}
               getTrackerResizeProps={trackerResize.getResizeProps}
               canEditTrackers={rootStore.client?.settings?.features.trackerList ?? false}
+              unavailableReason={getRpcUnavailableMessage(
+                rootStore.client?.settings?.rpcVersion,
+                rootStore.client?.settings?.rpcVersionSemver,
+                '4.0'
+              )}
             />
           )}
 
@@ -292,6 +353,21 @@ const TorrentDetailsDialog = observer(({ dialogStore }: TorrentDetailsDialogProp
               seedSaving={seedSaving}
             />
           )}
+          <div hidden={activeTab !== 'transferLimits'}>
+            {details && (
+              <TorrentDetailsTransferLimitsTab
+                limits={details.transferLimits}
+                unavailableReason={versionKnown ? undefined : getMessage('rpcCompatibilityUnknown')}
+                onSave={handleSaveTransferLimits}
+                onRetry={() => {
+                  rootStore.client.updateSettings().then(
+                    () => fetchDetails(false),
+                    () => setDetailsError(true)
+                  );
+                }}
+              />
+            )}
+          </div>
         </div>
 
         <div className="nf-subItem">

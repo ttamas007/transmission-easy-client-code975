@@ -162,6 +162,7 @@ describe('TransmissionTransport', () => {
         ok: true,
         json: () => Promise.resolve({ result: 'success', arguments: {} }),
       });
+
     vi.stubGlobal('fetch', fetchMock);
 
     const result = await transport.sendAction({ method: 'torrent-get' });
@@ -169,6 +170,76 @@ describe('TransmissionTransport', () => {
     expect(transport.token).toBe('new-token-123');
     expect(onTokenRefresh).toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('waits for compatibility refresh and refuses to replay an action after a version change', async () => {
+    transport.rpcVersion = 18;
+    let finish!: () => void;
+    onTokenRefresh.mockImplementationOnce(async () => {
+      await new Promise<void>((resolve) => {
+        finish = resolve;
+      });
+
+      transport.rpcVersion = 16;
+    });
+    const fetchMock = vi.fn().mockResolvedValueOnce({
+      ok: false,
+      status: 409,
+      statusText: 'Conflict',
+      headers: { get: () => 'new-token' },
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const request = transport.sendAction({
+      method: 'torrent-set',
+      arguments: { ids: [1], sequential_download: true },
+    });
+    await vi.waitFor(() => expect(onTokenRefresh).toHaveBeenCalledWith('torrent-set'));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    finish();
+    await expect(request).rejects.toMatchObject({ code: 'RPC_VERSION_CHANGED' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('replays the original request when refreshed compatibility is unchanged', async () => {
+    transport.rpcVersion = 18;
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 409,
+        statusText: 'Conflict',
+        headers: { get: () => 'new-token' },
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ result: 'success', arguments: {} }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(transport.sendAction({ method: 'torrent-set' })).resolves.toMatchObject({
+      result: 'success',
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('invalidates cached compatibility when a connection attempt fails', async () => {
+    const onConnectionFailure = vi.fn();
+    const guarded = new TransmissionTransport({
+      url: 'http://localhost:9091/transmission/rpc',
+      getConfig,
+      onConnected,
+      onConnectionFailure,
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 401,
+        statusText: 'Unauthorized',
+        headers: { get: () => null },
+      })
+    );
+    await expect(guarded.sendAction({ method: 'torrent-get' })).rejects.toThrow();
+    expect(onConnectionFailure).toHaveBeenCalledOnce();
   });
 
   it('retries on network errors with exponential backoff', async () => {

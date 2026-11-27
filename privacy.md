@@ -1,9 +1,9 @@
 # Privacy Policy - Transmission Easy Client code975
 
-Effective date: November 14, 2026.
+Effective date: November 27, 2026.
 
 This policy describes the data handling of Transmission Easy Client code975,
-including version 3.4.3. The extension is maintained by
+including version 3.5.0. The extension is maintained by
 [ttamas007](https://github.com/ttamas007) and lets you manage a Transmission
 server that you configure. It does not provide a hosted Transmission service.
 
@@ -49,6 +49,11 @@ is running even when the extension's interface is closed.
 - **Websites you choose** receive ordinary network requests when you ask
   the extension to retrieve a torrent file. Those websites may process
   information such as your IP address and applicable browser-session data.
+- **GitHub** receives a request for the latest official Transmission release
+  when you open server settings or select the recheck button. The request
+  does not include your server address, server version, settings or credentials,
+  and does not send browser cookies or a referrer. GitHub can see your IP
+  address and other ordinary request metadata.
 - **Google Chrome synchronization** may receive configuration backups if
   you explicitly use the cloud-backup feature and Chrome Sync is enabled.
   See section 3.
@@ -109,6 +114,7 @@ Google's handling of its services is described in the
 - **HTTP/HTTPS host access:** allows connections to user-configured servers,
   including local-network addresses, and retrieval of user-selected torrent
   resources from websites. These destinations are not known at installation.
+  It also allows the GitHub request described above.
 
 Transmission script settings refer to scripts on your server. Path validation
 does not inspect the server's filesystem or execute a script in Chrome.
@@ -157,8 +163,8 @@ information received from Google APIs will adhere to the
 [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/user-data),
 including its Limited Use requirements.
 
-If you open the project, this policy or support pages on GitHub, GitHub handles
-that visit under its own
+GitHub handles the version-check request and visits to the project, this policy
+or support pages under its own
 [Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
 ## 8. Contact and policy changes

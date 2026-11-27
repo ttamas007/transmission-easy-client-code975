@@ -10,7 +10,7 @@ A browser extension that adds a Transmission WebUI directly in your web browser.
 This version is a fork of **mthcore's Transmission Easy Client v3.4.0**,
 maintained by [ttamas007](https://github.com/ttamas007).
 It targets unpacked installation in modern Chrome. The current extension version
-is **3.4.4**, named **Transmission Easy Client code975** to distinguish this fork.
+is **3.5.0** (development), named **Transmission Easy Client code975** to distinguish this fork.
 
 - Hungarian/English UI selector in **Options > Main > Language**, Hungarian by default.
 - Localized common torrent errors, preserving paths, error codes and unknown server messages.
@@ -19,9 +19,31 @@ is **3.4.4**, named **Transmission Easy Client code975** to distinguish this for
 - Destination free-space tooltips, colorful toolbar icons and clearer light/dark panels.
 - Footer tracker summaries, paused previews/filtering, dated daemon-session counters and speed-menu hints.
 - Frontend script-path validation with explicit save/read-back confirmation.
+- Empty script-path fields show an example only; the example is not saved or
+  run unless the user enters and applies a path.
 - Hungarian/English help for network settings, speed scheduling and all three script events.
+- Compact settings with help available by hovering, focusing or selecting the
+  question-mark buttons; essential warnings and input guidance stay visible.
+- Settings help distinguishes extension defaults from verified upstream daemon
+  defaults for Transmission 2.94, 3.00, 4.0.0–4.0.6 and 4.1.0–4.1.4. Other daemon versions are
+  reported as unknown; custom packages and configuration can override defaults.
+- Opening server settings checks GitHub for the latest upstream stable release.
+  The request sends no server information or credentials, but GitHub sees the
+  requester's IP address. This version comparison does not account for fixes
+  backported by a distribution or container image.
 - SSL and authentication default to OFF; enable them when your server requires them.
   Existing saved connection settings are not overwritten.
+- Server options show which existing version-dependent features are available
+  and which require a newer Transmission version. If the connection or RPC
+  version cannot be checked, availability is reported as unknown.
+- Unsupported version-dependent controls remain visible and disabled with the
+  required Transmission version; an unverified connection is reported as
+  unknown rather than recommending an upgrade. Compatibility is rechecked
+  after a connection failure or a changed daemon session token.
+- Torrent details include per-torrent speed and peer limits and whether global
+  speed limits apply. Speed values are in decimal kB/s; the editor supports
+  0–2,147,483 kB/s and 0–65,535 peers for compatibility with older daemons.
+  Saving is confirmed by reading the values back from the server.
 
 The tracker seed-time feature uses Transmission's `secondsSeeding`, not elapsed
 time since adding a torrent. Browser uptime is required; checks are not exact-time
@@ -53,6 +75,8 @@ you want to retain its stored settings. This installation has no automatic updat
 ## Features
 
 - Add torrents via URL, magnet links, or torrent files
+- URL/magnet additions can choose the start mode and bandwidth priority, and add
+  labels on Transmission 4.0 or later. Defaults leave the server's settings intact.
 - Context menu integration for quick torrent adding
 - Real-time torrent status monitoring
 - Speed graphs and statistics
@@ -66,7 +90,7 @@ you want to retain its stored settings. This installation has no automatic updat
 - **Search/filter** torrents by name
 - **Keyboard shortcuts** for power users
 - **Transmission 4.x support** - sequential download toggle, daemon version display, file count/content type in torrent details, while staying fully compatible with older 2.x/3.x daemons
-- **Torrent Details dialog** with tabbed info, tracker management, and per-torrent seed limits
+- **Torrent Details dialog** with tabbed info, tracker management, and per-torrent seed and transfer limits
 - Secure Web UI login (no credentials in the URL) and hardened backup/restore
 
 ## Supported Browsers
@@ -78,7 +102,7 @@ you want to retain its stored settings. This installation has no automatic updat
 ## Supported Languages
 
 This fork's application UI supports **Hungarian and English**. All 24 inherited
-Chrome locale catalogs are retained with the same 429 keys and compatible
+Chrome locale catalogs are retained with matching keys and compatible
 placeholders; new entries in legacy languages use English fallback text.
 
 ## Installation

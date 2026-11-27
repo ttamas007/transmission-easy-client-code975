@@ -7,6 +7,7 @@ import callApi from '../tools/callApi';
 import getLogger from '../tools/getLogger';
 import { getRpcFeatures, type RpcFeatures } from '../tools/rpcCompat';
 import type { PeerData, TorrentDetailData } from '../bg/TorrentService';
+import type { TorrentAddOptions, TorrentTransferLimits } from '../types/transmission';
 
 const logger = getLogger('ClientStore');
 
@@ -85,7 +86,7 @@ const SettingsStore = types
   .views((self) => {
     return {
       get features(): RpcFeatures {
-        return getRpcFeatures(self.rpcVersion);
+        return getRpcFeatures(self.rpcVersion, self.rpcVersionSemver);
       },
       get daemonVersionStr(): string {
         if (!self.version) return '';
@@ -185,6 +186,13 @@ const ClientStore = types
       },
       setSettings(settings: ISettingsStore) {
         self.settings = settings;
+      },
+      invalidateRpcVersion() {
+        if (self.settings) {
+          self.settings.rpcVersion = 0;
+          self.settings.rpcVersionSemver = undefined;
+          self.settings.version = undefined;
+        }
       },
       setLastErrorMessage(message: string | undefined) {
         self.lastErrorMessage = message;
@@ -290,7 +298,7 @@ const ClientStore = types
     };
   })
   .actions((self) => {
-    const exceptionLog = (): [(result: unknown) => unknown, (err: Error) => never] => {
+    const exceptionLog = <T = unknown>(): [(result: T) => T, (err: Error) => never] => {
       return [
         (result) => {
           self.setLastErrorMessage(undefined);
@@ -304,8 +312,14 @@ const ClientStore = types
       ];
     };
 
-    const thenSyncClient = (result: unknown) => {
+    const thenSyncClient = <T>(result: T): Promise<T> => {
       return (self as IClientStoreViews).syncClient().then(() => result);
+    };
+
+    const syncAfterFailure = async (err: Error): Promise<never> => {
+      await (self as IClientStoreViews).syncClient();
+      self.setLastErrorMessage(`${err.name}: ${err.message || 'Unknown error'}`);
+      throw err;
     };
 
     // ids accept hashes too: destructive dialogs send hashStrings, which stay
@@ -569,6 +583,14 @@ const ClientStore = types
           ...exceptionLog()
         ) as Promise<TorrentDetailData>;
       },
+      setTorrentTransferLimits(
+        id: number,
+        limits: TorrentTransferLimits
+      ): Promise<TorrentTransferLimits> {
+        return callApi<TorrentTransferLimits>({ action: 'setTorrentTransferLimits', id, limits })
+          .then(...exceptionLog<TorrentTransferLimits>())
+          .then(thenSyncClient);
+      },
       setTrackerList(ids: number[], trackerList: string): Promise<unknown> {
         return callApi({ action: 'setTrackerList', ids, trackerList })
           .then(...exceptionLog())
@@ -595,10 +617,10 @@ const ClientStore = types
       updateSettings(): Promise<unknown> {
         return callApi({ action: 'updateSettings' })
           .then(...exceptionLog())
-          .then(thenSyncClient);
+          .then(thenSyncClient, syncAfterFailure);
       },
-      sendFiles(urls: string[], directory?: string): Promise<unknown> {
-        return callApi({ action: 'sendFiles', urls, directory })
+      sendFiles(urls: string[], directory?: string, options?: TorrentAddOptions): Promise<unknown> {
+        return callApi({ action: 'sendFiles', urls, directory, options })
           .then(...exceptionLog())
           .then(thenSyncClient);
       },
@@ -638,7 +660,7 @@ const ClientStore = types
       updateTorrentList(force?: boolean): Promise<unknown> {
         return callApi({ action: 'updateTorrentList', force })
           .then(...exceptionLog())
-          .then(thenSyncClient);
+          .then(thenSyncClient, syncAfterFailure);
       },
       syncClient(): Promise<unknown> {
         const rootStore = getRoot<{ syncClient: () => Promise<unknown> }>(self);

@@ -74,6 +74,7 @@ const CLIENT_METHODS = [
   'portTest',
   'setSequentialDownload',
   'getTorrentDetails',
+  'setTorrentTransferLimits',
   'setTrackerList',
   'setSeedLimits',
 ] as const;
@@ -170,6 +171,18 @@ describe('Bg.handleMessage — sender trust boundary', () => {
 });
 
 describe('Bg.handleMessage — id actions', () => {
+  it('routes a single torrent and its transfer limits to the client', async () => {
+    const limits = {
+      downloadLimit: 10,
+      downloadLimited: false,
+      uploadLimit: 20,
+      uploadLimited: true,
+      honorsSessionLimits: true,
+      peerLimit: 50,
+    };
+    await dispatch({ action: 'setTorrentTransferLimits', id: 7, limits }).responded;
+    expect(client.setTorrentTransferLimits).toHaveBeenCalledWith(7, limits);
+  });
   it('loads tracker choices and routes seed preview and activation through the client', async () => {
     const rule = {
       enabled: true,

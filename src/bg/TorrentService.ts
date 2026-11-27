@@ -15,7 +15,8 @@ import {
 import { RECENTLY_ACTIVE_THRESHOLD } from '../constants';
 import type TransmissionTransport from './TransmissionTransport';
 import type { TransmissionResponse } from './TransmissionTransport';
-import type { BandwidthPriority } from '../types/transmission';
+import type { TorrentAddOptions, TorrentTransferLimits } from '../types/transmission';
+import { MAX_TORRENT_SPEED_LIMIT } from '../types/transmission';
 
 const logger = getLogger('TorrentService');
 
@@ -36,20 +37,6 @@ export interface PeerData {
   isEncrypted: boolean;
   isUTP: boolean;
   isIncoming: boolean;
-}
-
-export interface TorrentAddOptions {
-  paused?: boolean;
-  cookies?: string;
-  peerLimit?: number;
-  bandwidthPriority?: BandwidthPriority;
-  filesWanted?: number[];
-  filesUnwanted?: number[];
-  priorityHigh?: number[];
-  priorityLow?: number[];
-  priorityNormal?: number[];
-  labels?: string[];
-  sequentialDownload?: boolean;
 }
 
 export interface TrackerStat {
@@ -95,6 +82,7 @@ export interface TorrentDetailData {
   uploadLimit: number;
   uploadLimited: boolean;
   honorsSessionLimits: boolean;
+  transferLimits?: TorrentTransferLimits;
   // v4.0.0+ (rpc 17), undefined on older daemons
   fileCount?: number;
   primaryMimeType?: string;
@@ -662,6 +650,15 @@ class TorrentService {
         query.arguments['download-dir'] = directory;
       }
       if (options) {
+        if (options.labels?.length)
+          assertRpcVersion(transport.rpcVersion, RPC_VERSION_4, 'add labels');
+        if (
+          options.bandwidthPriority !== undefined &&
+          ![-1, 0, 1].includes(options.bandwidthPriority)
+        )
+          throw new Error('Invalid torrent bandwidth priority');
+        if (options.paused !== undefined && typeof options.paused !== 'boolean')
+          throw new Error('Invalid torrent start mode');
         if (options.paused !== undefined) query.arguments['paused'] = options.paused;
         if (options.cookies !== undefined) query.arguments['cookies'] = options.cookies;
         if (options.peerLimit !== undefined) query.arguments['peer-limit'] = options.peerLimit;
@@ -672,7 +669,7 @@ class TorrentService {
         if (options.priorityHigh) query.arguments['priority-high'] = options.priorityHigh;
         if (options.priorityLow) query.arguments['priority-low'] = options.priorityLow;
         if (options.priorityNormal) query.arguments['priority-normal'] = options.priorityNormal;
-        if (options.labels) query.arguments['labels'] = options.labels;
+        if (options.labels?.length) query.arguments['labels'] = options.labels;
         // sequential download exists since Transmission 4.1 (rpc 18); the key
         // was born in the snake_case era, so snake is its canonical name
         if (options.sequentialDownload !== undefined && transport.rpcVersion >= RPC_VERSION_4_1) {
@@ -703,7 +700,11 @@ class TorrentService {
     });
   }
 
-  sendFiles(urls: string[], directory?: string): Promise<TransmissionResponse> {
+  sendFiles(
+    urls: string[],
+    directory?: string,
+    options?: TorrentAddOptions
+  ): Promise<TransmissionResponse> {
     return Promise.all(
       urls.map((url) => {
         return downloadFileFromUrl(url)
@@ -724,7 +725,7 @@ class TorrentService {
             return { url };
           })
           .then((data) => {
-            return this.putTorrent(data, directory);
+            return this.putTorrent(data, directory, options);
           })
           .then(
             () => {
@@ -736,7 +737,12 @@ class TorrentService {
             }
           );
       })
-    ).then(() => this.thenUpdateTorrents({} as TransmissionResponse));
+    ).then(async (results) => {
+      const response = await this.thenUpdateTorrents({} as TransmissionResponse);
+      const failed = results.find((result) => 'error' in result);
+      if (failed && 'error' in failed) throw failed.error;
+      return response;
+    });
   }
 
   getPeers(id: TorrentId): Promise<PeerData[]> {
@@ -806,6 +812,7 @@ class TorrentService {
       'uploadLimit',
       'uploadLimited',
       'honorsSessionLimits',
+      'peer-limit',
     ];
     if (this.transport.rpcVersion >= RPC_VERSION_4) {
       detailFields.push('file-count', 'primary-mime-type');
@@ -864,6 +871,7 @@ class TorrentService {
           uploadLimit?: number;
           uploadLimited?: boolean;
           honorsSessionLimits?: boolean;
+          'peer-limit'?: number;
           'file-count'?: number;
           'primary-mime-type'?: string;
         };
@@ -901,10 +909,85 @@ class TorrentService {
           uploadLimit: torrent.uploadLimit ?? 0,
           uploadLimited: torrent.uploadLimited ?? false,
           honorsSessionLimits: torrent.honorsSessionLimits ?? true,
+          transferLimits: this.getTransferLimits(torrent),
           fileCount: torrent['file-count'],
           primaryMimeType: torrent['primary-mime-type'],
         };
       });
+  }
+
+  private getTransferLimits(torrent: {
+    downloadLimit?: number;
+    downloadLimited?: boolean;
+    uploadLimit?: number;
+    uploadLimited?: boolean;
+    honorsSessionLimits?: boolean;
+    'peer-limit'?: number;
+  }): TorrentTransferLimits | undefined {
+    const { downloadLimit, downloadLimited, uploadLimit, uploadLimited, honorsSessionLimits } =
+      torrent;
+    const peerLimit = torrent['peer-limit'];
+    if (
+      typeof downloadLimit !== 'number' ||
+      typeof uploadLimit !== 'number' ||
+      typeof peerLimit !== 'number' ||
+      !Number.isSafeInteger(downloadLimit) ||
+      !Number.isSafeInteger(uploadLimit) ||
+      !Number.isSafeInteger(peerLimit) ||
+      downloadLimit < 0 ||
+      uploadLimit < 0 ||
+      downloadLimit > MAX_TORRENT_SPEED_LIMIT ||
+      uploadLimit > MAX_TORRENT_SPEED_LIMIT ||
+      peerLimit < 0 ||
+      peerLimit > 65535 ||
+      typeof downloadLimited !== 'boolean' ||
+      typeof uploadLimited !== 'boolean' ||
+      typeof honorsSessionLimits !== 'boolean'
+    ) {
+      return undefined;
+    }
+    return {
+      downloadLimit,
+      downloadLimited,
+      uploadLimit,
+      uploadLimited,
+      honorsSessionLimits,
+      peerLimit,
+    };
+  }
+
+  async setTransferLimits(
+    id: number,
+    limits: TorrentTransferLimits
+  ): Promise<TorrentTransferLimits> {
+    if (!Number.isSafeInteger(id) || id < 0) throw new Error(getMessage('torrentLimitsInvalid'));
+    const checked = this.getTransferLimits({ ...limits, 'peer-limit': limits.peerLimit });
+    if (!checked) throw new Error(getMessage('torrentLimitsInvalid'));
+    const response = await this.transport.sendAction({
+      method: 'torrent-set',
+      arguments: {
+        ids: [id],
+        downloadLimit: checked.downloadLimit,
+        downloadLimited: checked.downloadLimited,
+        uploadLimit: checked.uploadLimit,
+        uploadLimited: checked.uploadLimited,
+        honorsSessionLimits: checked.honorsSessionLimits,
+        'peer-limit': checked.peerLimit,
+      },
+    });
+    await this.thenUpdateTorrents(response);
+    const details = await this.getTorrentDetails(id);
+    const saved = details.transferLimits;
+    if (
+      !saved ||
+      Object.keys(checked).some((key) => {
+        const field = key as keyof TorrentTransferLimits;
+        return checked[field] !== saved[field];
+      })
+    ) {
+      throw new Error(getMessage('torrentLimitsReadbackFailed'));
+    }
+    return saved;
   }
 
   setDownloadLimit(

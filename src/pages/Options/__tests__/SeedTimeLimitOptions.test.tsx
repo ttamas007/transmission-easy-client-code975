@@ -68,6 +68,10 @@ async function configure() {
 describe('SeedTimeLimitOptions', () => {
   it('starts off at 48 hours, loads only host choices, and requires confirmation before activation', async () => {
     renderOptions();
+    expect(screen.getByText('seedTimeLimitBrowserWarning')).toBeInTheDocument();
+    expect(
+      screen.getByRole('checkbox', { name: 'seedTimeLimitEnabled' })
+    ).toHaveAccessibleDescription('seedTimeLimitBrowserWarning');
     expect(screen.getByRole('checkbox', { name: 'seedTimeLimitEnabled' })).not.toBeChecked();
     expect(
       screen.getByRole('checkbox', { name: 'seedTimeLimitIncludeExisting' })

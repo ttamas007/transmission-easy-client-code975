@@ -10,6 +10,20 @@
 /** Torrent bandwidth priority: low, normal, high */
 export type BandwidthPriority = -1 | 0 | 1;
 
+export interface TorrentAddOptions {
+  paused?: boolean;
+  cookies?: string;
+  peerLimit?: number;
+  bandwidthPriority?: BandwidthPriority;
+  filesWanted?: number[];
+  filesUnwanted?: number[];
+  priorityHigh?: number[];
+  priorityLow?: number[];
+  priorityNormal?: number[];
+  labels?: string[];
+  sequentialDownload?: boolean;
+}
+
 /** session-stats cumulative/current statistics block */
 export interface SessionStatistics {
   uploadedBytes: number;
@@ -28,3 +42,13 @@ export interface BandwidthGroup {
   'speed-limit-up': number;
   'speed-limit-up-enabled': boolean;
 }
+export interface TorrentTransferLimits {
+  downloadLimit: number;
+  downloadLimited: boolean;
+  uploadLimit: number;
+  uploadLimited: boolean;
+  honorsSessionLimits: boolean;
+  peerLimit: number;
+}
+
+export const MAX_TORRENT_SPEED_LIMIT = 2147483;

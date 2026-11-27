@@ -831,6 +831,42 @@
     "DT_TAB_SEED_LIMITS": {
         "message": "Seed korlátok"
     },
+    "torrentLimitsTab": {
+        "message": "Átviteli korlátok"
+    },
+    "torrentLimitsHint": {
+        "message": "Nulla vagy nagyobb egész számot adj meg. A sebességkorlát 0–2147483 kB/s (1000 bájt/s), a partnerkorlát 0–65535 lehet."
+    },
+    "torrentLimitsDownloadEnabled": {
+        "message": "Letöltési sebességkorlát bekapcsolása"
+    },
+    "torrentLimitsUploadEnabled": {
+        "message": "Feltöltési sebességkorlát bekapcsolása"
+    },
+    "torrentLimitsHonorSession": {
+        "message": "Globális sebességkorlátok figyelembevétele"
+    },
+    "torrentLimitsPeers": {
+        "message": "Partnerek maximális száma"
+    },
+    "torrentLimitsSave": {
+        "message": "Módosítások mentése"
+    },
+    "torrentLimitsSaved": {
+        "message": "A korlátok mentése és ellenőrzése sikerült."
+    },
+    "torrentLimitsUnavailable": {
+        "message": "A szerver nem adott meg a támogatott tartományba eső átviteli korlátokat. A szerkesztés nem érhető el."
+    },
+    "torrentLimitsInvalid": {
+        "message": "Érvénytelen torrentazonosító vagy átviteli korlát."
+    },
+    "torrentLimitsReadbackFailed": {
+        "message": "A szerver nem igazolta vissza a kért átviteli korlátokat."
+    },
+    "torrentLimitsSaveFailed": {
+        "message": "A mentés vagy ellenőrzés sikertelen. A szerver módosíthatta az értékeket; újrapróbálás előtt zárd be és nyisd meg újra a részleteket, majd ellenőrizd őket."
+    },
     "DT_COMMENT": {
         "message": "Megjegyzés"
     },
@@ -1344,5 +1380,125 @@
     },
     "scriptPathUnchecked": {
         "message": "A formátum megfelelőnek tűnik. A fájl létezése és futtathatósága nem ellenőrzött; az Alkalmaz gomb a mentést és visszaolvasást ellenőrzi."
+    },
+    "seedTimeLimitBrowserWarning": {
+        "message": "A seedidő ellenőrzéséhez a Chrome-nak futnia kell. Az ellenőrzés időszakos, ezért a leállítás késhet."
+    },
+    "rpcVersionChangedRetry": {
+        "message": "A Transmission verziója megváltozott. Ellenőrizd a beállításokat, majd próbáld újra."
+    },
+    "rpcCompatibility": {
+        "message": "Transmission-kompatibilitás"
+    },
+    "rpcCompatibilityChecking": {
+        "message": "A szerver kompatibilitásának ellenőrzése..."
+    },
+    "rpcCompatibilityUnknown": {
+        "message": "A szerver kompatibilitása nem ellenőrizhető. Ellenőrizd a kapcsolatot, és próbáld újra."
+    },
+    "rpcFeatureAvailable": {
+        "message": "Elérhető"
+    },
+    "rpcFeatureUpgrade": {
+        "message": "Transmission $VERSION$ vagy újabb verzióra frissítve érhető el",
+        "placeholders": {
+            "version": { "content": "$1" }
+        }
+    },
+    "addStartMode": {
+        "message": "Indítási mód"
+    },
+    "addServerDefault": {
+        "message": "A szerver alapértelmezése"
+    },
+    "addStartNow": {
+        "message": "Indítás hozzáadás után"
+    },
+    "addStartPaused": {
+        "message": "Hozzáadás leállítva"
+    },
+    "addPriority": {
+        "message": "Sávszélesség-prioritás"
+    },
+    "addPriorityLow": {
+        "message": "Alacsony"
+    },
+    "addPriorityNormal": {
+        "message": "Normál"
+    },
+    "addPriorityHigh": {
+        "message": "Magas"
+    },
+    "addLabels": {
+        "message": "Címkék"
+    },
+    "addLabelsHint": {
+        "message": "A címkéket vesszővel válaszd el."
+    },
+    "addClearLabels": {
+        "message": "Címkék törlése"
+    },
+    "addResultUncertain": {
+        "message": "Az eredményt nem sikerült megerősíteni. Újrapróbálás előtt ellenőrizd a torrentlistát."
+    },
+    "settingsHelpFor": {
+        "message": "Súgó: $1"
+    },
+    "scriptPathExample": {
+        "message": "pl. /config/scripts/exe-permissions.sh"
+    },
+    "settingsDefaultUnknown": {
+        "message": "A gyári alapérték ehhez a verzióhoz nem ismert."
+    },
+    "settingsDefaultOn": {
+        "message": "bekapcsolva"
+    },
+    "settingsDefaultOff": {
+        "message": "kikapcsolva"
+    },
+    "settingsDefaultEmpty": {
+        "message": "üres"
+    },
+    "settingsExtensionDefault": {
+        "message": "A bővítmény kezdeti alapértéke: $1."
+    },
+    "settingsDaemonDefault": {
+        "message": "Transmission $1 gyári alapértéke: $2. A telepítés ezt felülírhatja."
+    },
+    "settingsDefaultDownloadDir": {
+        "message": "a környezettől függő alapértelmezett letöltési útvonal"
+    },
+    "settingsDefaultAllDays": {
+        "message": "minden nap"
+    },
+    "settingsDefaultEncryptionLegacy": {
+        "message": "normál buildben titkosítás előnyben, lightweight buildben titkosítatlan előnyben"
+    },
+    "transmissionVersionChecking": {
+        "message": "A hivatalos Transmission-kiadás ellenőrzése…"
+    },
+    "transmissionVersionCheckFailed": {
+        "message": "Nem sikerült lekérdezni a legfrissebb kiadást a GitHubról. Az állapot nem ismert."
+    },
+    "transmissionVersionUnknown": {
+        "message": "A legfrissebb hivatalos kiadás: $1. A szerver verziója nem ismert vagy nem hasonlítható össze."
+    },
+    "transmissionVersionOlder": {
+        "message": "Újabb hivatalos Transmission-kiadás érhető el: $1."
+    },
+    "transmissionVersionCurrent": {
+        "message": "A szerver verziója megegyezik a legfrissebb hivatalos kiadással: $1."
+    },
+    "transmissionVersionNewer": {
+        "message": "A szerver verziószáma újabb, mint a legfrissebb hivatalos kiadás: $1."
+    },
+    "transmissionVersionNotice": {
+        "message": "Az ellenőrzés a GitHubot kérdezi le; a szerver adatait nem küldi el. A GitHub láthatja az IP-címedet. A csomag készítője korábbi verzióba is visszaépíthet javításokat."
+    },
+    "transmissionVersionRecheck": {
+        "message": "Transmission-verzió újraellenőrzése"
+    },
+    "transmissionVersionReleasePage": {
+        "message": "Hivatalos kiadások"
     }
 }

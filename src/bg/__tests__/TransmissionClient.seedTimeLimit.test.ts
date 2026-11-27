@@ -4,6 +4,7 @@ import TransmissionClient from '../TransmissionClient';
 import TorrentService from '../TorrentService';
 import SettingsService from '../SettingsService';
 import SeedTimeLimitService from '../SeedTimeLimitService';
+import TransmissionTransport from '../TransmissionTransport';
 import ConfigStore, { type IConfigStore } from '../../stores/ConfigStore';
 
 vi.mock('../TransmissionTransport');
@@ -35,6 +36,7 @@ function setup() {
     currentSpeed: { downloadSpeed: 0, uploadSpeed: 0 },
     speedRoll: { add: vi.fn(), setData: vi.fn(), data: [] },
     setSettings: vi.fn(),
+    invalidateRpcVersion: vi.fn(),
     lastErrorMessage: undefined as string | undefined,
     setLastErrorMessage: vi.fn((message: string | undefined) => {
       clientStore.lastErrorMessage = message;
@@ -52,6 +54,21 @@ function setup() {
 }
 
 describe('TransmissionClient seed-time integration', () => {
+  it('invalidates stale compatibility on token changes and refreshes it before retry', async () => {
+    const { clientStore } = setup();
+    const calls = vi.mocked(TransmissionTransport).mock.calls;
+    const options = calls[calls.length - 1]?.[0];
+    if (!options?.onTokenRefresh || !options.onConnectionFailure)
+      throw new Error('Missing callbacks');
+    await options.onTokenRefresh('torrent-get');
+    expect(clientStore.invalidateRpcVersion).toHaveBeenCalled();
+    expect(SettingsService.prototype.updateSettings).toHaveBeenCalledWith(false);
+    vi.mocked(SettingsService.prototype.updateSettings).mockClear();
+    await options.onTokenRefresh('session-get');
+    expect(SettingsService.prototype.updateSettings).not.toHaveBeenCalled();
+    options.onConnectionFailure();
+    expect(clientStore.invalidateRpcVersion).toHaveBeenCalledTimes(3);
+  });
   it('checks the rule after the same updateTorrents method used by the background alarm, without any UI', async () => {
     const { client } = setup();
     await expect(client.updateTorrents()).resolves.toEqual(response);

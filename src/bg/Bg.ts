@@ -296,7 +296,7 @@ class Bg {
       }
       case 'sendFiles': {
         promise = this.whenReady().then(() => {
-          return this.requireClient().sendFiles(message.urls, message.directory);
+          return this.requireClient().sendFiles(message.urls, message.directory, message.options);
         });
         break;
       }
@@ -412,6 +412,12 @@ class Bg {
       }
       case 'getTorrentDetails': {
         promise = this.whenReady().then(() => this.requireClient().getTorrentDetails(message.id));
+        break;
+      }
+      case 'setTorrentTransferLimits': {
+        promise = this.whenReady().then(() =>
+          this.requireClient().setTorrentTransferLimits(message.id, message.limits)
+        );
         break;
       }
       case 'setTrackerList': {

@@ -1,5 +1,5 @@
 import { getMessage } from '../../../tools/i18n';
-import React from 'react';
+import React, { useId } from 'react';
 import type { TorrentDetailData } from '../../../bg/TorrentService';
 import type { MouseEvent } from 'react';
 
@@ -19,6 +19,7 @@ interface TorrentDetailsTrackersTabProps {
   getTrackerResizeProps: (key: string) => ResizeHandleProps;
   /** trackerList editing needs Transmission 4.0+ (rpc 17); read-only below that */
   canEditTrackers: boolean;
+  unavailableReason: string;
 }
 
 function trackerHostname(url: string): string {
@@ -39,74 +40,88 @@ const TorrentDetailsTrackersTab = ({
   trackerWidths,
   getTrackerResizeProps,
   canEditTrackers,
-}: TorrentDetailsTrackersTabProps) => (
-  <div className="tracker-scroll">
-    {details && details.trackerStats.length > 0 && (
-      <table className="tracker-list-table">
-        <colgroup>
-          <col style={{ width: trackerWidths.url }} />
-          <col style={{ width: trackerWidths.tier }} />
-          <col style={{ width: trackerWidths.seeds }} />
-          <col style={{ width: trackerWidths.peers }} />
-          <col style={{ width: trackerWidths.status }} />
-        </colgroup>
-        <thead>
-          <tr>
-            <th>
-              <div>{getMessage('DT_TRACKER_URL')}</div>
-              <div className="resize-el" {...getTrackerResizeProps('url')} />
-            </th>
-            <th>
-              <div>{getMessage('DT_TRACKER_TIER')}</div>
-              <div className="resize-el" {...getTrackerResizeProps('tier')} />
-            </th>
-            <th>
-              <div>{getMessage('DT_TRACKER_SEEDS')}</div>
-              <div className="resize-el" {...getTrackerResizeProps('seeds')} />
-            </th>
-            <th>
-              <div>{getMessage('DT_TRACKER_PEERS')}</div>
-              <div className="resize-el" {...getTrackerResizeProps('peers')} />
-            </th>
-            <th>
-              <div>{getMessage('DT_TRACKER_STATUS')}</div>
-              <div className="resize-el" {...getTrackerResizeProps('status')} />
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {details.trackerStats.map((ts) => (
-            <tr key={ts.id} className={ts.isBackup ? 'tracker-backup' : ''}>
-              <td title={ts.announce}>{trackerHostname(ts.announce)}</td>
-              <td>{ts.tier}</td>
-              <td>{ts.seederCount >= 0 ? ts.seederCount : '-'}</td>
-              <td>{ts.leecherCount >= 0 ? ts.leecherCount : '-'}</td>
-              <td>{ts.lastAnnounceResult || '-'}</td>
+  unavailableReason,
+}: TorrentDetailsTrackersTabProps) => {
+  const id = useId();
+  return (
+    <div className="tracker-scroll">
+      {details && details.trackerStats.length > 0 && (
+        <table className="tracker-list-table">
+          <colgroup>
+            <col style={{ width: trackerWidths.url }} />
+            <col style={{ width: trackerWidths.tier }} />
+            <col style={{ width: trackerWidths.seeds }} />
+            <col style={{ width: trackerWidths.peers }} />
+            <col style={{ width: trackerWidths.status }} />
+          </colgroup>
+          <thead>
+            <tr>
+              <th>
+                <div>{getMessage('DT_TRACKER_URL')}</div>
+                <div className="resize-el" {...getTrackerResizeProps('url')} />
+              </th>
+              <th>
+                <div>{getMessage('DT_TRACKER_TIER')}</div>
+                <div className="resize-el" {...getTrackerResizeProps('tier')} />
+              </th>
+              <th>
+                <div>{getMessage('DT_TRACKER_SEEDS')}</div>
+                <div className="resize-el" {...getTrackerResizeProps('seeds')} />
+              </th>
+              <th>
+                <div>{getMessage('DT_TRACKER_PEERS')}</div>
+                <div className="resize-el" {...getTrackerResizeProps('peers')} />
+              </th>
+              <th>
+                <div>{getMessage('DT_TRACKER_STATUS')}</div>
+                <div className="resize-el" {...getTrackerResizeProps('status')} />
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    )}
+          </thead>
+          <tbody>
+            {details.trackerStats.map((ts) => (
+              <tr key={ts.id} className={ts.isBackup ? 'tracker-backup' : ''}>
+                <td title={ts.announce}>{trackerHostname(ts.announce)}</td>
+                <td>{ts.tier}</td>
+                <td>{ts.seederCount >= 0 ? ts.seederCount : '-'}</td>
+                <td>{ts.leecherCount >= 0 ? ts.leecherCount : '-'}</td>
+                <td>{ts.lastAnnounceResult || '-'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
 
-    {detailsLoading && !details && <div className="torrent-details-peers-header">Loading...</div>}
+      {detailsLoading && !details && <div className="torrent-details-peers-header">Loading...</div>}
 
-    {details && canEditTrackers && (
-      <div className="tracker-list-edit">
-        <label>{getMessage('DT_TRACKER_LIST')}</label>
-        <div className="tracker-list-help">{getMessage('DT_TRACKER_LIST_HELP')}</div>
-        <textarea
-          className="tracker-list-textarea"
-          value={trackerListText}
-          onChange={(e) => onTrackerListChange(e.target.value)}
-        />
-        <div className="torrent-details-buttons">
-          <button onClick={onApplyTrackers} disabled={trackerSaving}>
-            {getMessage('DT_APPLY')}
-          </button>
+      {details && (
+        <div className="tracker-list-edit">
+          <label htmlFor={`${id}-tracker`}>{getMessage('DT_TRACKER_LIST')}</label>
+          <div className="tracker-list-help" id={`${id}-help`}>
+            {getMessage('DT_TRACKER_LIST_HELP')}
+          </div>
+          {!canEditTrackers && (
+            <div id={`${id}-reason`} className="tracker-list-help">
+              {unavailableReason}
+            </div>
+          )}
+          <textarea
+            id={`${id}-tracker`}
+            aria-describedby={`${id}-help${!canEditTrackers ? ` ${id}-reason` : ''}`}
+            disabled={!canEditTrackers}
+            className="tracker-list-textarea"
+            value={trackerListText}
+            onChange={(e) => onTrackerListChange(e.target.value)}
+          />
+          <div className="torrent-details-buttons">
+            <button onClick={onApplyTrackers} disabled={trackerSaving || !canEditTrackers}>
+              {getMessage('DT_APPLY')}
+            </button>
+          </div>
         </div>
-      </div>
-    )}
-  </div>
-);
+      )}
+    </div>
+  );
+};
 
 export default TorrentDetailsTrackersTab;

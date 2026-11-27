@@ -3,6 +3,7 @@ import {
   RPC_VERSION_4,
   RPC_VERSION_4_1,
   assertRpcVersion,
+  effectiveRpcVersion,
   getRpcFeatures,
   readKey,
 } from '../rpcCompat';
@@ -23,6 +24,16 @@ describe('readKey', () => {
 });
 
 describe('getRpcFeatures', () => {
+  it('uses known semantic RPC versions when the legacy integer is absent', () => {
+    expect(getRpcFeatures(0, '5.2.0').labels).toBe(true);
+    expect(getRpcFeatures(0, '5.2.0').trackerList).toBe(false);
+    expect(getRpcFeatures(0, '5.3.0').trackerList).toBe(true);
+    expect(getRpcFeatures(0, '6.0.0').sequentialDownload).toBe(true);
+    expect(effectiveRpcVersion(0, 'invalid')).toBe(0);
+    expect(effectiveRpcVersion(0, '7.0.0')).toBe(0);
+    expect(effectiveRpcVersion(19, '7.0.0')).toBe(0);
+  });
+
   it('reports everything unavailable while the version is unknown (0)', () => {
     const features = getRpcFeatures(0);
     expect(Object.values(features).every((v) => v === false)).toBe(true);
@@ -56,8 +67,10 @@ describe('getRpcFeatures', () => {
 });
 
 describe('assertRpcVersion', () => {
-  it('passes when the version is unknown (0)', () => {
-    expect(() => assertRpcVersion(0, RPC_VERSION_4, 'group-get')).not.toThrow();
+  it('rejects version-dependent operations when the version is unknown', () => {
+    expect(() => assertRpcVersion(0, RPC_VERSION_4, 'group-get')).toThrowError(
+      expect.objectContaining({ code: 'UNKNOWN_RPC_VERSION' })
+    );
   });
 
   it('passes when the version is high enough', () => {

@@ -82,6 +82,37 @@ afterEach(() => {
 });
 
 describe('ClientStore', () => {
+  it('clears stale version capabilities without discarding other server settings', () => {
+    const r = createRoot();
+    r.client.setSettings({
+      downloadSpeedLimit: 123,
+      downloadSpeedLimitEnabled: false,
+      uploadSpeedLimit: 0,
+      uploadSpeedLimitEnabled: false,
+      altSpeedEnabled: false,
+      altDownloadSpeedLimit: 0,
+      altUploadSpeedLimit: 0,
+      downloadDir: '/downloads',
+      rpcVersion: 18,
+      rpcVersionSemver: '6.0.0',
+      version: '4.1.0',
+    } as never);
+    expect(r.client.settings?.features.sequentialDownload).toBe(true);
+    r.client.invalidateRpcVersion();
+    expect(r.client.settings?.features.sequentialDownload).toBe(false);
+    expect(r.client.settings?.rpcVersionSemver).toBeUndefined();
+    expect(r.client.settings?.version).toBeUndefined();
+    expect(r.client.settings?.downloadSpeedLimit).toBe(123);
+  });
+
+  it('synchronizes background compatibility even when polling fails', async () => {
+    const r = createRoot();
+    stubApiError('offline');
+    await expect(r.client.updateTorrentList()).rejects.toThrow('offline');
+    expect(syncClientMock).toHaveBeenCalledOnce();
+    expect(r.client.lastErrorMessage).toContain('offline');
+  });
+
   describe('sync', () => {
     it('adds new torrents and updates existing ones by id', () => {
       const r = createRoot([makeTorrent({ id: 1, name: 'Original' })]);

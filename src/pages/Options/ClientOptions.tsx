@@ -1,3 +1,4 @@
+import OptionWithDefault from './OptionDefaultHelp';
 import { getMessage } from '../../tools/i18n';
 import React, { useState, useCallback, useRef, type FormEventHandler, type ReactNode } from 'react';
 import { observer } from 'mobx-react';
@@ -157,62 +158,78 @@ const ClientOptionsForm = observer(({ configStore }: { configStore: IConfigStore
     <div ref={refPage} className="page client">
       <form onSubmit={handleSubmit} autoComplete="off">
         <h2>{getMessage('optClient')}</h2>
-        <label>
-          <span>{getMessage('DLG_SETTINGS_4_CONN_16')}</span>
-          <input name="login" type="text" defaultValue={configStore.login} />
-        </label>
-        <label>
-          <span>{getMessage('DLG_SETTINGS_4_CONN_18')}</span>
-          <input name="password" type="password" defaultValue={configStore.password} />
-        </label>
-        <label>
-          <span>{getMessage('PRS_COL_IP')}</span>
-          <input
-            name="hostname"
-            type="text"
-            defaultValue={configStore.hostname}
-            placeholder="127.0.0.1"
-            required
-          />
-        </label>
-        <label>
-          <span>{getMessage('PRS_COL_PORT')}</span>
-          <input name="port" type="number" defaultValue={configStore.port} required />
-        </label>
+        <OptionWithDefault option="DLG_SETTINGS_4_CONN_16" source="extension">
+          <label>
+            <span>{getMessage('DLG_SETTINGS_4_CONN_16')}</span>
+            <input name="login" type="text" defaultValue={configStore.login} />
+          </label>
+        </OptionWithDefault>
+        <OptionWithDefault option="DLG_SETTINGS_4_CONN_18" source="extension">
+          <label>
+            <span>{getMessage('DLG_SETTINGS_4_CONN_18')}</span>
+            <input name="password" type="password" defaultValue={configStore.password} />
+          </label>
+        </OptionWithDefault>
+        <OptionWithDefault option="PRS_COL_IP" source="extension">
+          <label>
+            <span>{getMessage('PRS_COL_IP')}</span>
+            <input
+              name="hostname"
+              type="text"
+              defaultValue={configStore.hostname}
+              placeholder="127.0.0.1"
+              required
+            />
+          </label>
+        </OptionWithDefault>
+        <OptionWithDefault option="PRS_COL_PORT" source="extension">
+          <label>
+            <span>{getMessage('PRS_COL_PORT')}</span>
+            <input name="port" type="number" defaultValue={configStore.port} required />
+          </label>
+        </OptionWithDefault>
         <h3>{getMessage('ST_CAPT_ADVANCED')}</h3>
-        <label>
-          <span>{getMessage('requireAuthentication')}</span>
-          <span className="toggle-switch">
-            <input
-              type="checkbox"
-              name="authenticationRequired"
-              checked={authChecked}
-              onChange={(e) => setAuthChecked(e.target.checked)}
-            />
-            <span className="toggle-slider"></span>
-          </span>
-        </label>
-        <label>
-          <span>{getMessage('guiPath')}</span>
-          <input type="text" name="webPathname" defaultValue={configStore.webPathname} />
-        </label>
-        <label>
-          <span>{getMessage('useSSL')}</span>
-          <span className="toggle-switch">
-            <input
-              type="checkbox"
-              name="ssl"
-              checked={sslChecked}
-              onChange={(e) => setSslChecked(e.target.checked)}
-            />
-            <span className="toggle-slider"></span>
-          </span>
-        </label>
+        <OptionWithDefault option="requireAuthentication" source="extension">
+          <label>
+            <span>{getMessage('requireAuthentication')}</span>
+            <span className="toggle-switch">
+              <input
+                type="checkbox"
+                name="authenticationRequired"
+                checked={authChecked}
+                onChange={(e) => setAuthChecked(e.target.checked)}
+              />
+              <span className="toggle-slider"></span>
+            </span>
+          </label>
+        </OptionWithDefault>
+        <OptionWithDefault option="guiPath" source="extension">
+          <label>
+            <span>{getMessage('guiPath')}</span>
+            <input type="text" name="webPathname" defaultValue={configStore.webPathname} />
+          </label>
+        </OptionWithDefault>
+        <OptionWithDefault option="useSSL" source="extension">
+          <label>
+            <span>{getMessage('useSSL')}</span>
+            <span className="toggle-switch">
+              <input
+                type="checkbox"
+                name="ssl"
+                checked={sslChecked}
+                onChange={(e) => setSslChecked(e.target.checked)}
+              />
+              <span className="toggle-slider"></span>
+            </span>
+          </label>
+        </OptionWithDefault>
         {authChecked && !sslChecked && <p className="red">{getMessage('warningBasicAuthNoSsl')}</p>}
-        <label>
-          <span>{getMessage('path')}</span>
-          <input type="text" name="pathname" defaultValue={configStore.pathname} />
-        </label>
+        <OptionWithDefault option="path" source="extension">
+          <label>
+            <span>{getMessage('path')}</span>
+            <input type="text" name="pathname" defaultValue={configStore.pathname} />
+          </label>
+        </OptionWithDefault>
         <div id="checkContainer">
           <div>
             <button type="submit">{getMessage('DLG_BTN_APPLY')}</button>

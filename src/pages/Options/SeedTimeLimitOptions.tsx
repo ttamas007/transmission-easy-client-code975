@@ -1,3 +1,4 @@
+import OptionWithDefault from './OptionDefaultHelp';
 import { getMessage } from '../../tools/i18n';
 import React, { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { observer } from 'mobx-react';
@@ -110,6 +111,9 @@ const SeedTimeLimitOptions = observer(() => {
     <div ref={page} className="page seed-time-limit">
       <h2>{getMessage('seedTimeLimit')}</h2>
       <p>{getMessage('seedTimeLimitHint')}</p>
+      <p id="seed-time-limit-warning">
+        <strong>{getMessage('seedTimeLimitBrowserWarning')}</strong>
+      </p>
       <h3>{getMessage('seedTimeLimitActiveRules')}</h3>
       {active.length ? (
         <ul className="seed-rule-list">
@@ -138,65 +142,74 @@ const SeedTimeLimitOptions = observer(() => {
       )}
       <h3>{getMessage('seedTimeLimitConfigure')}</h3>
       <form onSubmit={save}>
-        <label>
-          <span>{getMessage('seedTimeLimitEnabled')}</span>
-          <span className="toggle-switch">
-            <input
-              type="checkbox"
-              checked={enabled}
+        <OptionWithDefault option="seedTimeLimitEnabled" source="extension">
+          <label>
+            <span>{getMessage('seedTimeLimitEnabled')}</span>
+            <span className="toggle-switch">
+              <input
+                type="checkbox"
+                checked={enabled}
+                disabled={saving}
+                aria-describedby="seed-time-limit-warning"
+                onChange={(e) => {
+                  setEnabled(e.target.checked);
+                  setSaved(false);
+                }}
+              />
+              <span className="toggle-slider" />
+            </span>
+          </label>
+        </OptionWithDefault>
+        <OptionWithDefault option="seedTimeLimitTracker" source="extension">
+          <label>
+            <span>{getMessage('seedTimeLimitTracker')}</span>
+            <select
+              value={tracker}
+              onChange={(e) => selectTracker(e.target.value)}
+              required={enabled}
               disabled={saving}
-              onChange={(e) => {
-                setEnabled(e.target.checked);
-                setSaved(false);
-              }}
-            />
-            <span className="toggle-slider" />
-          </span>
-        </label>
-        <label>
-          <span>{getMessage('seedTimeLimitTracker')}</span>
-          <select
-            value={tracker}
-            onChange={(e) => selectTracker(e.target.value)}
-            required={enabled}
-            disabled={saving}
-          >
-            <option value="">{getMessage('seedTimeLimitChooseTracker')}</option>
-            {tracker && !choices.includes(tracker) && <option value={tracker}>{tracker}</option>}
-            {choices.map((host) => (
-              <option key={host} value={host}>
-                {host}
-              </option>
-            ))}
-          </select>
-        </label>
+            >
+              <option value="">{getMessage('seedTimeLimitChooseTracker')}</option>
+              {tracker && !choices.includes(tracker) && <option value={tracker}>{tracker}</option>}
+              {choices.map((host) => (
+                <option key={host} value={host}>
+                  {host}
+                </option>
+              ))}
+            </select>
+          </label>
+        </OptionWithDefault>
         <button type="button" disabled={loading || saving} onClick={loadTrackers}>
           {loading ? '...' : getMessage('seedTimeLimitRefreshTrackers')}
         </button>
-        <label>
-          <span>{getMessage('seedTimeLimitHours')}</span>
-          <input
-            type="number"
-            min="1"
-            step="1"
-            value={hours}
-            required={enabled}
-            disabled={saving || !enabled}
-            onChange={(e) => setHours(e.target.value)}
-          />
-        </label>
-        <label>
-          <span>{getMessage('seedTimeLimitIncludeExisting')}</span>
-          <span className="toggle-switch">
+        <OptionWithDefault option="seedTimeLimitHours" source="extension">
+          <label>
+            <span>{getMessage('seedTimeLimitHours')}</span>
             <input
-              type="checkbox"
-              checked={includeExisting}
+              type="number"
+              min="1"
+              step="1"
+              value={hours}
+              required={enabled}
               disabled={saving || !enabled}
-              onChange={(e) => setIncludeExisting(e.target.checked)}
+              onChange={(e) => setHours(e.target.value)}
             />
-            <span className="toggle-slider" />
-          </span>
-        </label>
+          </label>
+        </OptionWithDefault>
+        <OptionWithDefault option="seedTimeLimitIncludeExisting" source="extension">
+          <label>
+            <span>{getMessage('seedTimeLimitIncludeExisting')}</span>
+            <span className="toggle-switch">
+              <input
+                type="checkbox"
+                checked={includeExisting}
+                disabled={saving || !enabled}
+                onChange={(e) => setIncludeExisting(e.target.checked)}
+              />
+              <span className="toggle-slider" />
+            </span>
+          </label>
+        </OptionWithDefault>
         <p>{getMessage('seedTimeLimitSafety')}</p>
         <button type="submit" disabled={saving || (enabled && loading)}>
           {saving ? '...' : getMessage('DLG_BTN_APPLY')}

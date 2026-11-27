@@ -1,8 +1,12 @@
-import { getLocale, getMessage } from '../../tools/i18n';
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { getLocale, getMessage, getRpcUnavailableMessage } from '../../tools/i18n';
+import React, { useState, useEffect, useCallback, useRef, useId } from 'react';
 import { observer } from 'mobx-react';
 import useRootStore from '../../hooks/useRootStore';
 import ScriptPathField from './ScriptPathField';
+import HelpTooltip from '../../components/HelpTooltip';
+import OptionWithDefault, { OptionDefaultHelp } from './OptionDefaultHelp';
+import TransmissionVersionStatus from './TransmissionVersionStatus';
+import { effectiveRpcVersion } from '../../tools/rpcCompat';
 
 const ALT_SPEED_DAYS = [
   { bit: 1, key: 'daySunday' },
@@ -36,6 +40,8 @@ const ServerOptions = observer(() => {
 
   const [actionError, setActionError] = useState('');
   const pendingToggles = useRef(new Map<unknown, boolean>());
+  const scriptAddedReasonId = useId();
+  const scriptSeedingReasonId = useId();
 
   // Every daemon mutation on this page used to fail silently: the error only
   // went to ClientStore.lastErrorMessage, which no options component renders.
@@ -198,6 +204,14 @@ const ServerOptions = observer(() => {
     );
   };
 
+  const canUseAddedScripts = !loading && !error && settings.features.scriptTorrentAdded;
+  const defaultVersion = !loading && !error ? settings.version : undefined;
+  const scriptUnavailableReason = getRpcUnavailableMessage(
+    loading || error ? 0 : settings.rpcVersion,
+    loading || error ? undefined : settings.rpcVersionSemver,
+    '4.0'
+  );
+
   /** Clamp to the input's own min/max — typed values bypass those attributes */
   const clampToInput = (value: number, input: HTMLInputElement): number => {
     const min = parseFloat(input.min);
@@ -245,6 +259,7 @@ const ServerOptions = observer(() => {
       <h2>{getMessage('optServer')}</h2>
 
       {settings.daemonVersionStr && <p className="daemon-version">{settings.daemonVersionStr}</p>}
+      <TransmissionVersionStatus version={defaultVersion} />
 
       {actionError && <p className="red">{actionError}</p>}
 
@@ -260,246 +275,326 @@ const ServerOptions = observer(() => {
         </p>
       )}
 
+      <h3>{getMessage('rpcCompatibility')}</h3>
+      {loading ? (
+        <p>{getMessage('rpcCompatibilityChecking')}</p>
+      ) : error ? (
+        <p>{getMessage('rpcCompatibilityUnknown')}</p>
+      ) : effectiveRpcVersion(settings.rpcVersion, settings.rpcVersionSemver) === 0 ? (
+        <p>{getMessage('rpcCompatibilityUnknown')}</p>
+      ) : (
+        <ul>
+          {(
+            [
+              ['OV_COL_LABEL', settings.features.labels, '3.0'],
+              ['DT_TRACKER_LIST', settings.features.trackerList, '4.0'],
+              ['scriptTorrentAddedEnabled', settings.features.scriptTorrentAdded, '4.0'],
+              ['scriptTorrentDoneSeedingEnabled', settings.features.scriptTorrentAdded, '4.0'],
+              ['fileCount', settings.features.extendedFileInfo, '4.0'],
+              ['sequentialDownload', settings.features.sequentialDownload, '4.1'],
+            ] as const
+          ).map(([name, available, version]) => (
+            <li key={name}>
+              {getMessage(name)}:{' '}
+              {available
+                ? getMessage('rpcFeatureAvailable')
+                : getMessage('rpcFeatureUpgrade', version)}
+            </li>
+          ))}
+        </ul>
+      )}
+
       <h3>{getMessage('generalSettings')}</h3>
 
-      <label>
-        <span>{getMessage('startAddedTorrents')}</span>
-        <span className="toggle-switch">
-          <input
-            onChange={handleToggle(client.setStartAddedTorrents, settings.startAddedTorrents)}
-            type="checkbox"
-            checked={settings.startAddedTorrents}
-          />
-          <span className="toggle-slider"></span>
-        </span>
-      </label>
+      <OptionWithDefault option="startAddedTorrents" source="daemon" version={defaultVersion}>
+        <label>
+          <span>{getMessage('startAddedTorrents')}</span>
+          <span className="toggle-switch">
+            <input
+              onChange={handleToggle(client.setStartAddedTorrents, settings.startAddedTorrents)}
+              type="checkbox"
+              checked={settings.startAddedTorrents}
+            />
+            <span className="toggle-slider"></span>
+          </span>
+        </label>
+      </OptionWithDefault>
 
-      <label>
-        <span>{getMessage('trashOriginalTorrentFiles')}</span>
-        <span className="toggle-switch">
-          <input
-            onChange={handleToggle(
-              client.setTrashOriginalTorrentFiles,
-              settings.trashOriginalTorrentFiles
-            )}
-            type="checkbox"
-            checked={settings.trashOriginalTorrentFiles}
-          />
-          <span className="toggle-slider"></span>
-        </span>
-      </label>
+      <OptionWithDefault
+        option="trashOriginalTorrentFiles"
+        source="daemon"
+        version={defaultVersion}
+      >
+        <label>
+          <span>{getMessage('trashOriginalTorrentFiles')}</span>
+          <span className="toggle-switch">
+            <input
+              onChange={handleToggle(
+                client.setTrashOriginalTorrentFiles,
+                settings.trashOriginalTorrentFiles
+              )}
+              type="checkbox"
+              checked={settings.trashOriginalTorrentFiles}
+            />
+            <span className="toggle-slider"></span>
+          </span>
+        </label>
+      </OptionWithDefault>
 
       <h3>{getMessage('peerSettings')}</h3>
 
-      <label>
-        <span>{getMessage('peerLimitGlobal')}</span>
-        <input
-          type="number"
-          min="1"
-          key={`peerLimitGlobal-${settings.peerLimitGlobal}`}
-          defaultValue={settings.peerLimitGlobal}
-          onBlur={handleIntBlur(client.setPeerLimitGlobal)}
-        />
-      </label>
-
-      <label>
-        <span>{getMessage('peerLimitPerTorrent')}</span>
-        <input
-          type="number"
-          min="1"
-          key={`peerLimitPerTorrent-${settings.peerLimitPerTorrent}`}
-          defaultValue={settings.peerLimitPerTorrent}
-          onBlur={handleIntBlur(client.setPeerLimitPerTorrent)}
-        />
-      </label>
-
-      <h3>{getMessage('seedingSettings')}</h3>
-
-      <label>
-        <span>{getMessage('seedRatioLimited')}</span>
-        <span className="toggle-switch">
-          <input
-            onChange={handleToggle(client.setSeedRatioLimited, settings.seedRatioLimited)}
-            type="checkbox"
-            checked={settings.seedRatioLimited}
-          />
-          <span className="toggle-slider"></span>
-        </span>
-      </label>
-
-      {settings.seedRatioLimited && (
+      <OptionWithDefault option="peerLimitGlobal" source="daemon" version={defaultVersion}>
         <label>
-          <span>{getMessage('seedRatioLimit')}</span>
-          <input
-            type="number"
-            min="0"
-            step="0.1"
-            key={`seedRatioLimit-${settings.seedRatioLimit}`}
-            defaultValue={settings.seedRatioLimit}
-            onBlur={handleNumberBlur(client.setSeedRatioLimit)}
-          />
-        </label>
-      )}
-
-      <label>
-        <span>{getMessage('idleSeedingLimitEnabled')}</span>
-        <span className="toggle-switch">
-          <input
-            onChange={handleToggle(
-              client.setIdleSeedingLimitEnabled,
-              settings.idleSeedingLimitEnabled
-            )}
-            type="checkbox"
-            checked={settings.idleSeedingLimitEnabled}
-          />
-          <span className="toggle-slider"></span>
-        </span>
-      </label>
-
-      {settings.idleSeedingLimitEnabled && (
-        <label>
-          <span>{getMessage('idleSeedingLimit')}</span>
+          <span>{getMessage('peerLimitGlobal')}</span>
           <input
             type="number"
             min="1"
-            key={`idleSeedingLimit-${settings.idleSeedingLimit}`}
-            defaultValue={settings.idleSeedingLimit}
-            onBlur={handleIntBlur(client.setIdleSeedingLimit)}
-          />{' '}
-          <span>{getMessage('minutes')}</span>
+            key={`peerLimitGlobal-${settings.peerLimitGlobal}`}
+            defaultValue={settings.peerLimitGlobal}
+            onBlur={handleIntBlur(client.setPeerLimitGlobal)}
+          />
         </label>
+      </OptionWithDefault>
+
+      <OptionWithDefault option="peerLimitPerTorrent" source="daemon" version={defaultVersion}>
+        <label>
+          <span>{getMessage('peerLimitPerTorrent')}</span>
+          <input
+            type="number"
+            min="1"
+            key={`peerLimitPerTorrent-${settings.peerLimitPerTorrent}`}
+            defaultValue={settings.peerLimitPerTorrent}
+            onBlur={handleIntBlur(client.setPeerLimitPerTorrent)}
+          />
+        </label>
+      </OptionWithDefault>
+
+      <h3>{getMessage('seedingSettings')}</h3>
+
+      <OptionWithDefault option="seedRatioLimited" source="daemon" version={defaultVersion}>
+        <label>
+          <span>{getMessage('seedRatioLimited')}</span>
+          <span className="toggle-switch">
+            <input
+              onChange={handleToggle(client.setSeedRatioLimited, settings.seedRatioLimited)}
+              type="checkbox"
+              checked={settings.seedRatioLimited}
+            />
+            <span className="toggle-slider"></span>
+          </span>
+        </label>
+      </OptionWithDefault>
+
+      {settings.seedRatioLimited && (
+        <OptionWithDefault option="seedRatioLimit" source="daemon" version={defaultVersion}>
+          <label>
+            <span>{getMessage('seedRatioLimit')}</span>
+            <input
+              type="number"
+              min="0"
+              step="0.1"
+              key={`seedRatioLimit-${settings.seedRatioLimit}`}
+              defaultValue={settings.seedRatioLimit}
+              onBlur={handleNumberBlur(client.setSeedRatioLimit)}
+            />
+          </label>
+        </OptionWithDefault>
+      )}
+
+      <OptionWithDefault option="idleSeedingLimitEnabled" source="daemon" version={defaultVersion}>
+        <label>
+          <span>{getMessage('idleSeedingLimitEnabled')}</span>
+          <span className="toggle-switch">
+            <input
+              onChange={handleToggle(
+                client.setIdleSeedingLimitEnabled,
+                settings.idleSeedingLimitEnabled
+              )}
+              type="checkbox"
+              checked={settings.idleSeedingLimitEnabled}
+            />
+            <span className="toggle-slider"></span>
+          </span>
+        </label>
+      </OptionWithDefault>
+
+      {settings.idleSeedingLimitEnabled && (
+        <OptionWithDefault option="idleSeedingLimit" source="daemon" version={defaultVersion}>
+          <label>
+            <span>{getMessage('idleSeedingLimit')}</span>
+            <input
+              type="number"
+              min="1"
+              key={`idleSeedingLimit-${settings.idleSeedingLimit}`}
+              defaultValue={settings.idleSeedingLimit}
+              onBlur={handleIntBlur(client.setIdleSeedingLimit)}
+            />{' '}
+            <span>{getMessage('minutes')}</span>
+          </label>
+        </OptionWithDefault>
       )}
 
       <h3>{getMessage('queueSettings')}</h3>
 
-      <label>
-        <span>{getMessage('downloadQueueEnabled')}</span>
-        <span className="toggle-switch">
-          <input
-            onChange={handleToggle(client.setDownloadQueueEnabled, settings.downloadQueueEnabled)}
-            type="checkbox"
-            checked={settings.downloadQueueEnabled}
-          />
-          <span className="toggle-slider"></span>
-        </span>
-      </label>
+      <OptionWithDefault option="downloadQueueEnabled" source="daemon" version={defaultVersion}>
+        <label>
+          <span>{getMessage('downloadQueueEnabled')}</span>
+          <span className="toggle-switch">
+            <input
+              onChange={handleToggle(client.setDownloadQueueEnabled, settings.downloadQueueEnabled)}
+              type="checkbox"
+              checked={settings.downloadQueueEnabled}
+            />
+            <span className="toggle-slider"></span>
+          </span>
+        </label>
+      </OptionWithDefault>
 
       {settings.downloadQueueEnabled && (
-        <label>
-          <span>{getMessage('downloadQueueSize')}</span>
-          <input
-            type="number"
-            min="1"
-            key={`downloadQueueSize-${settings.downloadQueueSize}`}
-            defaultValue={settings.downloadQueueSize}
-            onBlur={handleIntBlur(client.setDownloadQueueSize)}
-          />
-        </label>
+        <OptionWithDefault option="downloadQueueSize" source="daemon" version={defaultVersion}>
+          <label>
+            <span>{getMessage('downloadQueueSize')}</span>
+            <input
+              type="number"
+              min="1"
+              key={`downloadQueueSize-${settings.downloadQueueSize}`}
+              defaultValue={settings.downloadQueueSize}
+              onBlur={handleIntBlur(client.setDownloadQueueSize)}
+            />
+          </label>
+        </OptionWithDefault>
       )}
 
-      <label>
-        <span>{getMessage('seedQueueEnabled')}</span>
-        <span className="toggle-switch">
-          <input
-            onChange={handleToggle(client.setSeedQueueEnabled, settings.seedQueueEnabled)}
-            type="checkbox"
-            checked={settings.seedQueueEnabled}
-          />
-          <span className="toggle-slider"></span>
-        </span>
-      </label>
+      <OptionWithDefault option="seedQueueEnabled" source="daemon" version={defaultVersion}>
+        <label>
+          <span>{getMessage('seedQueueEnabled')}</span>
+          <span className="toggle-switch">
+            <input
+              onChange={handleToggle(client.setSeedQueueEnabled, settings.seedQueueEnabled)}
+              type="checkbox"
+              checked={settings.seedQueueEnabled}
+            />
+            <span className="toggle-slider"></span>
+          </span>
+        </label>
+      </OptionWithDefault>
 
       {settings.seedQueueEnabled && (
-        <label>
-          <span>{getMessage('seedQueueSize')}</span>
-          <input
-            type="number"
-            min="1"
-            key={`seedQueueSize-${settings.seedQueueSize}`}
-            defaultValue={settings.seedQueueSize}
-            onBlur={handleIntBlur(client.setSeedQueueSize)}
-          />
-        </label>
+        <OptionWithDefault option="seedQueueSize" source="daemon" version={defaultVersion}>
+          <label>
+            <span>{getMessage('seedQueueSize')}</span>
+            <input
+              type="number"
+              min="1"
+              key={`seedQueueSize-${settings.seedQueueSize}`}
+              defaultValue={settings.seedQueueSize}
+              onBlur={handleIntBlur(client.setSeedQueueSize)}
+            />
+          </label>
+        </OptionWithDefault>
       )}
 
-      <label>
-        <span>{getMessage('queueStalledEnabled')}</span>
-        <span className="toggle-switch">
-          <input
-            onChange={handleToggle(client.setQueueStalledEnabled, settings.queueStalledEnabled)}
-            type="checkbox"
-            checked={settings.queueStalledEnabled}
-          />
-          <span className="toggle-slider"></span>
-        </span>
-      </label>
+      <OptionWithDefault option="queueStalledEnabled" source="daemon" version={defaultVersion}>
+        <label>
+          <span>{getMessage('queueStalledEnabled')}</span>
+          <span className="toggle-switch">
+            <input
+              onChange={handleToggle(client.setQueueStalledEnabled, settings.queueStalledEnabled)}
+              type="checkbox"
+              checked={settings.queueStalledEnabled}
+            />
+            <span className="toggle-slider"></span>
+          </span>
+        </label>
+      </OptionWithDefault>
 
       {settings.queueStalledEnabled && (
-        <label>
-          <span>{getMessage('queueStalledMinutes')}</span>
-          <input
-            type="number"
-            min="1"
-            key={`queueStalledMinutes-${settings.queueStalledMinutes}`}
-            defaultValue={settings.queueStalledMinutes}
-            onBlur={handleIntBlur(client.setQueueStalledMinutes)}
-          />{' '}
-          <span>{getMessage('minutes')}</span>
-        </label>
+        <OptionWithDefault option="queueStalledMinutes" source="daemon" version={defaultVersion}>
+          <label>
+            <span>{getMessage('queueStalledMinutes')}</span>
+            <input
+              type="number"
+              min="1"
+              key={`queueStalledMinutes-${settings.queueStalledMinutes}`}
+              defaultValue={settings.queueStalledMinutes}
+              onBlur={handleIntBlur(client.setQueueStalledMinutes)}
+            />{' '}
+            <span>{getMessage('minutes')}</span>
+          </label>
+        </OptionWithDefault>
       )}
 
       <h3>{getMessage('incompleteDirSettings')}</h3>
 
-      <label>
-        <span>{getMessage('incompleteDirEnabled')}</span>
-        <span className="toggle-switch">
-          <input
-            onChange={handleToggle(client.setIncompleteDirEnabled, settings.incompleteDirEnabled)}
-            type="checkbox"
-            checked={settings.incompleteDirEnabled}
-          />
-          <span className="toggle-slider"></span>
-        </span>
-      </label>
+      <OptionWithDefault option="incompleteDirEnabled" source="daemon" version={defaultVersion}>
+        <label>
+          <span>{getMessage('incompleteDirEnabled')}</span>
+          <span className="toggle-switch">
+            <input
+              onChange={handleToggle(client.setIncompleteDirEnabled, settings.incompleteDirEnabled)}
+              type="checkbox"
+              checked={settings.incompleteDirEnabled}
+            />
+            <span className="toggle-slider"></span>
+          </span>
+        </label>
+      </OptionWithDefault>
 
       {settings.incompleteDirEnabled && (
-        <label>
-          <span>{getMessage('incompleteDir')}</span>
-          <div className="blocklist-url-row">
-            <input type="text" value={incompleteDir} onChange={handleIncompleteDirChange} />
-            <button type="button" onClick={handleApplyIncompleteDir}>
-              {getMessage('DLG_BTN_APPLY')}
-            </button>
-          </div>
-        </label>
+        <OptionWithDefault option="incompleteDir" source="daemon" version={defaultVersion}>
+          <label>
+            <span>{getMessage('incompleteDir')}</span>
+            <div className="blocklist-url-row">
+              <input type="text" value={incompleteDir} onChange={handleIncompleteDirChange} />
+              <button type="button" onClick={handleApplyIncompleteDir}>
+                {getMessage('DLG_BTN_APPLY')}
+              </button>
+            </div>
+          </label>
+        </OptionWithDefault>
       )}
 
-      <label>
-        <span>{getMessage('renamePartialFiles')}</span>
-        <span className="toggle-switch">
-          <input
-            onChange={handleToggle(client.setRenamePartialFiles, settings.renamePartialFiles)}
-            type="checkbox"
-            checked={settings.renamePartialFiles}
-          />
-          <span className="toggle-slider"></span>
-        </span>
-      </label>
+      <OptionWithDefault option="renamePartialFiles" source="daemon" version={defaultVersion}>
+        <label>
+          <span>{getMessage('renamePartialFiles')}</span>
+          <span className="toggle-switch">
+            <input
+              onChange={handleToggle(client.setRenamePartialFiles, settings.renamePartialFiles)}
+              type="checkbox"
+              checked={settings.renamePartialFiles}
+            />
+            <span className="toggle-slider"></span>
+          </span>
+        </label>
+      </OptionWithDefault>
 
-      <h3>{getMessage('networkSettings')}</h3>
-      <p className="hint">{getMessage('networkSettingsHint')}</p>
-
-      <label>
-        <span>{getMessage('peerPort')}</span>
-        <input
-          type="number"
-          min="1"
-          max="65535"
-          key={`peerPort-${settings.peerPort}`}
-          defaultValue={settings.peerPort}
-          onBlur={handleIntBlur(client.setPeerPort)}
+      <h3 className="heading-with-help">
+        {getMessage('networkSettings')}
+        <HelpTooltip
+          label={getMessage('networkSettings')}
+          text={getMessage('networkSettingsHint')}
         />
-      </label>
+      </h3>
+
+      <div className="option-with-help">
+        <label>
+          <span>{getMessage('peerPort')}</span>
+          <input
+            type="number"
+            min="1"
+            max="65535"
+            key={`peerPort-${settings.peerPort}`}
+            defaultValue={settings.peerPort}
+            onBlur={handleIntBlur(client.setPeerPort)}
+          />
+        </label>
+        <OptionDefaultHelp
+          option="peerPort"
+          source="daemon"
+          version={defaultVersion}
+          text={getMessage('peerPortHint')}
+        />
+      </div>
 
       <label>
         <span></span>
@@ -517,159 +612,226 @@ const ServerOptions = observer(() => {
           )}
         </span>
       </label>
-      <p className="hint">{getMessage('peerPortHint')}</p>
+      <div className="option-with-help">
+        <label>
+          <span>{getMessage('portForwardingEnabled')}</span>
+          <span className="toggle-switch">
+            <input
+              onChange={handleToggle(
+                client.setPortForwardingEnabled,
+                settings.portForwardingEnabled
+              )}
+              type="checkbox"
+              checked={settings.portForwardingEnabled}
+            />
+            <span className="toggle-slider"></span>
+          </span>
+        </label>
+        <OptionDefaultHelp
+          option="portForwardingEnabled"
+          source="daemon"
+          version={defaultVersion}
+          text={getMessage('portForwardingHint')}
+        />
+      </div>
 
-      <label>
-        <span>{getMessage('portForwardingEnabled')}</span>
-        <span className="toggle-switch">
-          <input
-            onChange={handleToggle(client.setPortForwardingEnabled, settings.portForwardingEnabled)}
-            type="checkbox"
-            checked={settings.portForwardingEnabled}
-          />
-          <span className="toggle-slider"></span>
-        </span>
-      </label>
-      <p className="hint">{getMessage('portForwardingHint')}</p>
+      <div className="option-with-help">
+        <label>
+          <span>{getMessage('encryption')}</span>
+          <select value={settings.encryption} onChange={handleEncryptionChange}>
+            <option value="required">{getMessage('encryptionRequired')}</option>
+            <option value="preferred">{getMessage('encryptionPreferred')}</option>
+            <option value="tolerated">{getMessage('encryptionTolerated')}</option>
+          </select>
+        </label>
+        <OptionDefaultHelp
+          option="encryption"
+          source="daemon"
+          version={defaultVersion}
+          text={getMessage('encryptionHint')}
+        />
+      </div>
 
-      <label>
-        <span>{getMessage('encryption')}</span>
-        <select value={settings.encryption} onChange={handleEncryptionChange}>
-          <option value="required">{getMessage('encryptionRequired')}</option>
-          <option value="preferred">{getMessage('encryptionPreferred')}</option>
-          <option value="tolerated">{getMessage('encryptionTolerated')}</option>
-        </select>
-      </label>
-      <p className="hint">{getMessage('encryptionHint')}</p>
+      <div className="option-with-help">
+        <label>
+          <span>{getMessage('dhtEnabled')}</span>
+          <span className="toggle-switch">
+            <input
+              onChange={handleToggle(client.setDhtEnabled, settings.dhtEnabled)}
+              type="checkbox"
+              checked={settings.dhtEnabled}
+            />
+            <span className="toggle-slider"></span>
+          </span>
+        </label>
+        <OptionDefaultHelp
+          option="dhtEnabled"
+          source="daemon"
+          version={defaultVersion}
+          text={getMessage('dhtHint')}
+        />
+      </div>
 
-      <label>
-        <span>{getMessage('dhtEnabled')}</span>
-        <span className="toggle-switch">
-          <input
-            onChange={handleToggle(client.setDhtEnabled, settings.dhtEnabled)}
-            type="checkbox"
-            checked={settings.dhtEnabled}
-          />
-          <span className="toggle-slider"></span>
-        </span>
-      </label>
-      <p className="hint">{getMessage('dhtHint')}</p>
+      <div className="option-with-help">
+        <label>
+          <span>{getMessage('pexEnabled')}</span>
+          <span className="toggle-switch">
+            <input
+              onChange={handleToggle(client.setPexEnabled, settings.pexEnabled)}
+              type="checkbox"
+              checked={settings.pexEnabled}
+            />
+            <span className="toggle-slider"></span>
+          </span>
+        </label>
+        <OptionDefaultHelp
+          option="pexEnabled"
+          source="daemon"
+          version={defaultVersion}
+          text={getMessage('pexHint')}
+        />
+      </div>
 
-      <label>
-        <span>{getMessage('pexEnabled')}</span>
-        <span className="toggle-switch">
-          <input
-            onChange={handleToggle(client.setPexEnabled, settings.pexEnabled)}
-            type="checkbox"
-            checked={settings.pexEnabled}
-          />
-          <span className="toggle-slider"></span>
-        </span>
-      </label>
-      <p className="hint">{getMessage('pexHint')}</p>
+      <div className="option-with-help">
+        <label>
+          <span>{getMessage('lpdEnabled')}</span>
+          <span className="toggle-switch">
+            <input
+              onChange={handleToggle(client.setLpdEnabled, settings.lpdEnabled)}
+              type="checkbox"
+              checked={settings.lpdEnabled}
+            />
+            <span className="toggle-slider"></span>
+          </span>
+        </label>
+        <OptionDefaultHelp
+          option="lpdEnabled"
+          source="daemon"
+          version={defaultVersion}
+          text={getMessage('lpdHint')}
+        />
+      </div>
 
-      <label>
-        <span>{getMessage('lpdEnabled')}</span>
-        <span className="toggle-switch">
-          <input
-            onChange={handleToggle(client.setLpdEnabled, settings.lpdEnabled)}
-            type="checkbox"
-            checked={settings.lpdEnabled}
-          />
-          <span className="toggle-slider"></span>
-        </span>
-      </label>
-      <p className="hint">{getMessage('lpdHint')}</p>
+      <div className="option-with-help">
+        <label>
+          <span>{getMessage('utpEnabled')}</span>
+          <span className="toggle-switch">
+            <input
+              onChange={handleToggle(client.setUtpEnabled, settings.utpEnabled)}
+              type="checkbox"
+              checked={settings.utpEnabled}
+            />
+            <span className="toggle-slider"></span>
+          </span>
+        </label>
+        <OptionDefaultHelp
+          option="utpEnabled"
+          source="daemon"
+          version={defaultVersion}
+          text={getMessage('utpHint')}
+        />
+      </div>
 
-      <label>
-        <span>{getMessage('utpEnabled')}</span>
-        <span className="toggle-switch">
-          <input
-            onChange={handleToggle(client.setUtpEnabled, settings.utpEnabled)}
-            type="checkbox"
-            checked={settings.utpEnabled}
-          />
-          <span className="toggle-slider"></span>
-        </span>
-      </label>
-      <p className="hint">{getMessage('utpHint')}</p>
+      <h3 className="heading-with-help">
+        {getMessage('altSpeedSchedule')}
+        <HelpTooltip
+          label={getMessage('altSpeedSchedule')}
+          text={getMessage('altSpeedScheduleHint')}
+        />
+      </h3>
 
-      <h3>{getMessage('altSpeedSchedule')}</h3>
-      <p className="hint">{getMessage('altSpeedScheduleHint')}</p>
-
-      <label>
-        <span>{getMessage('altSpeedTimeEnabled')}</span>
-        <span className="toggle-switch">
-          <input
-            onChange={handleToggle(client.setAltSpeedTimeEnabled, settings.altSpeedTimeEnabled)}
-            type="checkbox"
-            checked={settings.altSpeedTimeEnabled}
-          />
-          <span className="toggle-slider"></span>
-        </span>
-      </label>
+      <OptionWithDefault option="altSpeedTimeEnabled" source="daemon" version={defaultVersion}>
+        <label>
+          <span>{getMessage('altSpeedTimeEnabled')}</span>
+          <span className="toggle-switch">
+            <input
+              onChange={handleToggle(client.setAltSpeedTimeEnabled, settings.altSpeedTimeEnabled)}
+              type="checkbox"
+              checked={settings.altSpeedTimeEnabled}
+            />
+            <span className="toggle-slider"></span>
+          </span>
+        </label>
+      </OptionWithDefault>
 
       {settings.altSpeedTimeEnabled && (
         <>
-          <label>
-            <span>{getMessage('altSpeedTimeBegin')}</span>
-            <input
-              type="time"
-              value={minutesToTime(settings.altSpeedTimeBegin)}
-              onChange={handleTimeChange(client.setAltSpeedTimeBegin)}
-            />
-          </label>
+          <OptionWithDefault option="altSpeedTimeBegin" source="daemon" version={defaultVersion}>
+            <label>
+              <span>{getMessage('altSpeedTimeBegin')}</span>
+              <input
+                type="time"
+                value={minutesToTime(settings.altSpeedTimeBegin)}
+                onChange={handleTimeChange(client.setAltSpeedTimeBegin)}
+              />
+            </label>
+          </OptionWithDefault>
 
-          <label>
-            <span>{getMessage('altSpeedTimeEnd')}</span>
-            <input
-              type="time"
-              value={minutesToTime(settings.altSpeedTimeEnd)}
-              onChange={handleTimeChange(client.setAltSpeedTimeEnd)}
-            />
-          </label>
+          <OptionWithDefault option="altSpeedTimeEnd" source="daemon" version={defaultVersion}>
+            <label>
+              <span>{getMessage('altSpeedTimeEnd')}</span>
+              <input
+                type="time"
+                value={minutesToTime(settings.altSpeedTimeEnd)}
+                onChange={handleTimeChange(client.setAltSpeedTimeEnd)}
+              />
+            </label>
+          </OptionWithDefault>
 
-          <label>
-            <span>{getMessage('altSpeedTimeDays')}</span>
-            <div className="day-checkboxes">
-              {ALT_SPEED_DAYS.map(({ bit, key }) => (
-                <label key={key} className="day-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={(settings.altSpeedTimeDay & bit) !== 0}
-                    onChange={handleDayToggle(bit)}
-                  />
-                  <span>{getMessage(key)}</span>
-                </label>
-              ))}
-            </div>
-          </label>
+          <OptionWithDefault option="altSpeedTimeDays" source="daemon" version={defaultVersion}>
+            <label>
+              <span>{getMessage('altSpeedTimeDays')}</span>
+              <div className="day-checkboxes">
+                {ALT_SPEED_DAYS.map(({ bit, key }) => (
+                  <label key={key} className="day-checkbox">
+                    <input
+                      type="checkbox"
+                      checked={(settings.altSpeedTimeDay & bit) !== 0}
+                      onChange={handleDayToggle(bit)}
+                    />
+                    <span>{getMessage(key)}</span>
+                  </label>
+                ))}
+              </div>
+            </label>
+          </OptionWithDefault>
         </>
       )}
 
-      <h3>{getMessage('scriptSettings')}</h3>
-      <p className="hint">{getMessage('scriptSettingsHint')}</p>
+      <h3 className="heading-with-help">
+        {getMessage('scriptSettings')}
+        <HelpTooltip label={getMessage('scriptSettings')} text={getMessage('scriptSettingsHint')} />
+      </h3>
 
-      <label>
-        <span>{getMessage('scriptTorrentDoneEnabled')}</span>
-        <span className="toggle-switch">
-          <input
-            onChange={handleToggle(
-              client.setScriptTorrentDoneEnabled,
-              settings.scriptTorrentDoneEnabled
-            )}
-            type="checkbox"
-            checked={settings.scriptTorrentDoneEnabled}
-          />
-          <span className="toggle-slider"></span>
-        </span>
-      </label>
-      <p className="hint">{getMessage('scriptDoneHint')}</p>
+      <div className="option-with-help">
+        <label>
+          <span>{getMessage('scriptTorrentDoneEnabled')}</span>
+          <span className="toggle-switch">
+            <input
+              onChange={handleToggle(
+                client.setScriptTorrentDoneEnabled,
+                settings.scriptTorrentDoneEnabled
+              )}
+              type="checkbox"
+              checked={settings.scriptTorrentDoneEnabled}
+            />
+            <span className="toggle-slider"></span>
+          </span>
+        </label>
+        <OptionDefaultHelp
+          option="scriptTorrentDoneEnabled"
+          source="daemon"
+          version={defaultVersion}
+          text={getMessage('scriptDoneHint')}
+        />
+      </div>
 
       {settings.scriptTorrentDoneEnabled && (
         <ScriptPathField
           key={`${rootStore.config?.url}:done`}
           label={getMessage('scriptTorrentDoneFilename')}
+          option="scriptTorrentDoneFilename"
+          version={defaultVersion}
           savedPath={settings.scriptTorrentDoneFilename}
           onSave={async (path) => {
             await client.setScriptTorrentDoneFilename(path);
@@ -679,9 +841,8 @@ const ServerOptions = observer(() => {
         />
       )}
 
-      {/* script-torrent-added / done-seeding need Transmission 4.0+ (rpc 17) */}
-      {settings.features.scriptTorrentAdded && (
-        <>
+      <>
+        <div className="option-with-help">
           <label>
             <span>{getMessage('scriptTorrentAddedEnabled')}</span>
             <span className="toggle-switch">
@@ -692,25 +853,42 @@ const ServerOptions = observer(() => {
                 )}
                 type="checkbox"
                 checked={settings.scriptTorrentAddedEnabled}
+                disabled={!canUseAddedScripts}
+                aria-describedby={!canUseAddedScripts ? scriptAddedReasonId : undefined}
               />
               <span className="toggle-slider"></span>
             </span>
           </label>
-          <p className="hint">{getMessage('scriptAddedHint')}</p>
+          <OptionDefaultHelp
+            option="scriptTorrentAddedEnabled"
+            source="daemon"
+            version={defaultVersion}
+            text={getMessage('scriptAddedHint')}
+          />
+        </div>
+        {!canUseAddedScripts && (
+          <p className="hint" id={scriptAddedReasonId}>
+            {scriptUnavailableReason}
+          </p>
+        )}
 
-          {settings.scriptTorrentAddedEnabled && (
-            <ScriptPathField
-              key={`${rootStore.config?.url}:added`}
-              label={getMessage('scriptTorrentAddedFilename')}
-              savedPath={settings.scriptTorrentAddedFilename}
-              onSave={async (path) => {
-                await client.setScriptTorrentAddedFilename(path);
-                if (!client.settings) throw new Error(getMessage('checkSettings'));
-                return client.settings.scriptTorrentAddedFilename;
-              }}
-            />
-          )}
+        {settings.scriptTorrentAddedEnabled && (
+          <ScriptPathField
+            key={`${rootStore.config?.url}:added`}
+            label={getMessage('scriptTorrentAddedFilename')}
+            option="scriptTorrentAddedFilename"
+            version={defaultVersion}
+            savedPath={settings.scriptTorrentAddedFilename}
+            disabled={!canUseAddedScripts}
+            onSave={async (path) => {
+              await client.setScriptTorrentAddedFilename(path);
+              if (!client.settings) throw new Error(getMessage('checkSettings'));
+              return client.settings.scriptTorrentAddedFilename;
+            }}
+          />
+        )}
 
+        <div className="option-with-help">
           <label>
             <span>{getMessage('scriptTorrentDoneSeedingEnabled')}</span>
             <span className="toggle-switch">
@@ -721,50 +899,69 @@ const ServerOptions = observer(() => {
                 )}
                 type="checkbox"
                 checked={settings.scriptTorrentDoneSeedingEnabled}
+                disabled={!canUseAddedScripts}
+                aria-describedby={!canUseAddedScripts ? scriptSeedingReasonId : undefined}
               />
               <span className="toggle-slider"></span>
             </span>
           </label>
-          <p className="hint">{getMessage('scriptSeedingHint')}</p>
+          <OptionDefaultHelp
+            option="scriptTorrentDoneSeedingEnabled"
+            source="daemon"
+            version={defaultVersion}
+            text={getMessage('scriptSeedingHint')}
+          />
+        </div>
+        {!canUseAddedScripts && (
+          <p className="hint" id={scriptSeedingReasonId}>
+            {scriptUnavailableReason}
+          </p>
+        )}
 
-          {settings.scriptTorrentDoneSeedingEnabled && (
-            <ScriptPathField
-              key={`${rootStore.config?.url}:seeding`}
-              label={getMessage('scriptTorrentDoneSeedingFilename')}
-              savedPath={settings.scriptTorrentDoneSeedingFilename}
-              onSave={async (path) => {
-                await client.setScriptTorrentDoneSeedingFilename(path);
-                if (!client.settings) throw new Error(getMessage('checkSettings'));
-                return client.settings.scriptTorrentDoneSeedingFilename;
-              }}
-            />
-          )}
-        </>
-      )}
+        {settings.scriptTorrentDoneSeedingEnabled && (
+          <ScriptPathField
+            key={`${rootStore.config?.url}:seeding`}
+            label={getMessage('scriptTorrentDoneSeedingFilename')}
+            option="scriptTorrentDoneSeedingFilename"
+            version={defaultVersion}
+            savedPath={settings.scriptTorrentDoneSeedingFilename}
+            disabled={!canUseAddedScripts}
+            onSave={async (path) => {
+              await client.setScriptTorrentDoneSeedingFilename(path);
+              if (!client.settings) throw new Error(getMessage('checkSettings'));
+              return client.settings.scriptTorrentDoneSeedingFilename;
+            }}
+          />
+        )}
+      </>
 
       <h3>{getMessage('blocklist')}</h3>
 
-      <label>
-        <span>{getMessage('blocklistEnable')}</span>
-        <span className="toggle-switch">
-          <input
-            onChange={handleToggle(client.setBlocklistEnabled, settings.blocklistEnabled)}
-            type="checkbox"
-            checked={settings.blocklistEnabled}
-          />
-          <span className="toggle-slider"></span>
-        </span>
-      </label>
+      <OptionWithDefault option="blocklistEnable" source="daemon" version={defaultVersion}>
+        <label>
+          <span>{getMessage('blocklistEnable')}</span>
+          <span className="toggle-switch">
+            <input
+              onChange={handleToggle(client.setBlocklistEnabled, settings.blocklistEnabled)}
+              type="checkbox"
+              checked={settings.blocklistEnabled}
+            />
+            <span className="toggle-slider"></span>
+          </span>
+        </label>
+      </OptionWithDefault>
 
-      <label>
-        <span>{getMessage('blocklistUrl')}</span>
-        <div className="blocklist-url-row">
-          <input type="text" value={url} onChange={handleUrlChange} placeholder="https://..." />
-          <button type="button" onClick={handleApplyUrl}>
-            {getMessage('DLG_BTN_APPLY')}
-          </button>
-        </div>
-      </label>
+      <OptionWithDefault option="blocklistUrl" source="daemon" version={defaultVersion}>
+        <label>
+          <span>{getMessage('blocklistUrl')}</span>
+          <div className="blocklist-url-row">
+            <input type="text" value={url} onChange={handleUrlChange} placeholder="https://..." />
+            <button type="button" onClick={handleApplyUrl}>
+              {getMessage('DLG_BTN_APPLY')}
+            </button>
+          </div>
+        </label>
+      </OptionWithDefault>
 
       <label>
         <span>
