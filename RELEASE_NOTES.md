@@ -1,5 +1,16 @@
 # Release Notes - Transmission Easy Client
 
+## code975 3.5.2 (development, not released)
+
+- Enlarged the existing artwork within the Chrome toolbar icon sizes.
+- Clarified the intended Transmission compatibility range and identified 4.1.4
+  as the latest upstream stable release on November 27, 2026.
+- Live read-only checks with extension 3.5.2 and Transmission 4.1.4 (RPC 19)
+  confirmed the torrent list, server settings and version check displayed.
+  The URL-add dialog showed start mode, bandwidth priority and labels. No
+  torrent or server settings were changed; write operations and other features
+  were not verified by these checks.
+
 ## code975 3.5.1 (development, not released)
 
 - Cloud backup now captures all current persistent extension settings, including

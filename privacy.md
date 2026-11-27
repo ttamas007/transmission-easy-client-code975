@@ -3,7 +3,7 @@
 Effective date: November 27, 2026.
 
 This policy describes the data handling of Transmission Easy Client code975,
-including version 3.5.1. The extension is maintained by
+including version 3.5.2. The extension is maintained by
 [ttamas007](https://github.com/ttamas007) and lets you manage a Transmission
 server that you configure. It does not provide a hosted Transmission service.
 

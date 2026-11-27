@@ -10,9 +10,13 @@ A browser extension that adds a Transmission WebUI directly in your web browser.
 This version is a fork of **mthcore's Transmission Easy Client v3.4.0**,
 maintained by [ttamas007](https://github.com/ttamas007).
 It targets unpacked installation in modern Chrome. The current extension version
-is **3.5.1** (development), named **Transmission Easy Client code975** to distinguish this fork.
+is **3.5.2** (development), named **Transmission Easy Client code975** to distinguish this fork.
 
 - Hungarian/English UI selector in **Options > Main > Language**, Hungarian by default.
+- Designed for Transmission 2.94, 3.x and 4.0–4.1, including 4.1.4
+  (the latest upstream stable release as of November 27, 2026). Basic read-only
+  checks were performed against a live 4.1.4 server; not every feature was
+  tested on it.
 - Localized common torrent errors, preserving paths, error codes and unknown server messages.
 - Independent, opt-in tracker seed-time rules with editable hours, exclusions and stop-only behavior.
 - Destination selection from the daemon's default directory and existing torrent directories.

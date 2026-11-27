@@ -25,8 +25,11 @@ notifications, dark mode and optional settings backup help you customize your
 workflow.
 
 Enter your Transmission server address in the extension settings. Use HTTPS
-and authentication when available. Server features depend on the connected
-Transmission version.
+and authentication when available. Designed for Transmission 2.94, 3.x and
+4.0–4.1, including 4.1.4, the latest upstream stable release as of November 27,
+2026. Available features depend on the server version. Basic read-only checks
+were also performed against a live Transmission 4.1.4 server; not every
+feature has been tested on it.
 
 Backups can contain your server address and credentials. Review the privacy
 policy before enabling cloud backup.
@@ -35,14 +38,17 @@ Support: https://github.com/ttamas007/transmission-easy-client-code975/issues
 
 ## Changes since version 3.4.4
 
-Version 3.5.1
+Version 3.5.2
 
-- New distinctive extension and toolbar icon.
+- New distinctive extension icon, with enlarged artwork in the toolbar.
 - Per-torrent transfer and peer limits, with confirmation after saving.
 - URL and magnet additions can select start mode and bandwidth priority;
   supported servers also allow labels.
 - Version-aware controls explain unavailable features. Server settings can
   check the latest upstream Transmission release.
+- Designed for Transmission 2.94, 3.x and 4.0–4.1, including 4.1.4, with
+  basic read-only checks on a live 4.1.4 server; available features vary by
+  server version.
 - More compact settings, with Hungarian and English help and verified defaults
   for supported Transmission versions.
 - Cloud backup saves current extension settings, including defaults; restore
@@ -93,13 +99,15 @@ in the developer dashboard.
 
 | Version | Date | Changes | Status |
 | --- | --- | --- | --- |
-| 3.5.1 | 2026-11-27 | Changes listed above; English and Hungarian package locales. | Draft |
+| 3.5.2 | 2026-11-27 | Enlarged toolbar artwork and changes listed above; English and Hungarian package locales. | Draft |
+| 3.5.1 | 2026-11-27 | Complete extension-settings backup; English and Hungarian package locales. | Draft |
 
 ## Submission checks
 
 - Confirm the uploaded version is newer than the existing store package.
 - Review current screenshots, permissions, privacy disclosures and contact details.
-- Test the package with a real Transmission server; automated tests do not
-  establish compatibility with every server or guarantee store approval.
+- Complete further live testing, including changes to a designated test torrent;
+  basic read-only checks do not establish compatibility with every feature or
+  server or guarantee store approval.
 - Upload the ZIP on the existing item's Package page. Saving a draft does not
   submit it for review.
